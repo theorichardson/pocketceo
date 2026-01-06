@@ -1,0 +1,13 @@
+/* App-specific styles if needed */
+
+/* Snap scrolling enforcement */
+.snap-container {
+  scroll-snap-type: y mandatory;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.snap-section {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
