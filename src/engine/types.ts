@@ -15,12 +15,17 @@ export interface ConsequenceChain {
   modifyEffects?: { [key: string]: number }; // Adjust immediate effects based on state
 }
 
+// Exit types for ending the game successfully
+export type ExitType = 'acquisition' | 'ipo' | 'retirement' | 'merger';
+
 export interface ScenarioOption {
   text: string;
   effects: PillarEffects;
   outcome: string; // Immediate result text
   consequences?: ConsequenceChain; // What happens later
   createsCommitment?: string;
+  endsGame?: boolean; // If true, choosing this option ends the game (exit scenario)
+  exitType?: ExitType; // Type of exit if endsGame is true
 }
 
 export interface ScenarioTriggers {
@@ -31,6 +36,13 @@ export interface ScenarioTriggers {
   requiresAbsentCommitments?: string[]; // e.g., ["has_acquired_competitor"]
   followsDecision?: { scenarioId: string; choice: "A" | "B" }; // Direct chain
   probability?: number; // Base weight (default: 1.0)
+}
+
+// Preset details shown when swiping up (before AI analysis)
+export interface ScenarioDetails {
+  background: string;      // What led to this situation
+  considerations: string;  // Key factors to weigh (bullet points)
+  tradeoff: string;        // Core tension in 2-4 words
 }
 
 export interface Scenario {
@@ -44,8 +56,22 @@ export interface Scenario {
   // When this scenario can appear
   triggers: ScenarioTriggers;
   
+  // Preset details for expanded view
+  details?: ScenarioDetails;
+  
   optionA: ScenarioOption;
   optionB: ScenarioOption;
+}
+
+// Milestone system for tracking player achievements
+export type MilestoneCategory = 'funding' | 'revenue' | 'team' | 'product' | 'market' | 'exit' | 'survival';
+
+export interface Milestone {
+  id: string;
+  title: string;
+  description: string;
+  achievedAtTurn: number;
+  category: MilestoneCategory;
 }
 
 export interface DecisionPattern {
@@ -115,5 +141,14 @@ export interface GameState {
   // Flags
   gameOver: boolean;
   victory: boolean;
+  
+  // Persistence & Narrative (new)
+  narrativeSummary: string[];      // Rolling narrative of recent turns
+  milestonesAchieved: Milestone[]; // Achieved milestones
+  sessionCount: number;            // How many times player has returned
+  lastPlayedAt: number;            // Timestamp for session summaries
+  
+  // Exit state (new)
+  exitType?: ExitType;             // How the game ended (if successful exit)
 }
 

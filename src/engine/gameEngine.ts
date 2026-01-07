@@ -1,4 +1,5 @@
-import type { GameState, Scenario, PillarEffects } from './types';
+import type { GameState, Scenario, PillarEffects, Milestone, ExitType } from './types';
+import { checkMilestones } from './milestones';
 
 /**
  * Utility function to clamp a value between min and max
@@ -179,6 +180,42 @@ export function selectNextScenario(gameState: GameState, scenarioPool: Scenario[
 }
 
 /**
+ * Generate a narrative summary for the decision
+ */
+function generateNarrativeBeat(
+  scenario: Scenario,
+  choice: "A" | "B",
+  option: { text: string; outcome: string; effects: PillarEffects },
+  turn: number
+): string {
+  // Find the most significant effect
+  const effects = option.effects;
+  const significantChanges: string[] = [];
+  
+  if (Math.abs(effects.cash) >= 10) {
+    significantChanges.push(effects.cash > 0 ? 'improved cash flow' : 'strained finances');
+  }
+  if (Math.abs(effects.morale) >= 10) {
+    significantChanges.push(effects.morale > 0 ? 'boosted morale' : 'hurt team morale');
+  }
+  if (Math.abs(effects.market) >= 10) {
+    significantChanges.push(effects.market > 0 ? 'gained market share' : 'lost market position');
+  }
+  if (Math.abs(effects.valuation) >= 10) {
+    significantChanges.push(effects.valuation > 0 ? 'increased valuation' : 'decreased valuation');
+  }
+  if (Math.abs(effects.innovation) >= 10) {
+    significantChanges.push(effects.innovation > 0 ? 'advanced innovation' : 'slowed innovation');
+  }
+  
+  const changesText = significantChanges.length > 0 
+    ? `. This ${significantChanges.join(' and ')}`
+    : '';
+  
+  return `Turn ${turn}: ${scenario.title} - chose to ${option.text.toLowerCase()}${changesText}.`;
+}
+
+/**
  * Process a player's decision and return the new game state
  */
 export function processDecision(
@@ -200,7 +237,10 @@ export function processDecision(
     },
     scenarioHistory: [...gameState.scenarioHistory],
     decisionHistory: [...gameState.decisionHistory],
-    pendingConsequences: [...gameState.pendingConsequences]
+    pendingConsequences: [...gameState.pendingConsequences],
+    narrativeSummary: [...gameState.narrativeSummary],
+    milestonesAchieved: [...gameState.milestonesAchieved],
+    lastPlayedAt: Date.now(),
   };
   
   // 1. Apply immediate pillar effects (with momentum modifier)
@@ -220,11 +260,8 @@ export function processDecision(
   });
   
   // 2. Apply delay penalty if player spent too long deliberating
-  // Note: deliberationCost is the time points spent, urgency is the initial timer
-  // We need to track how much time passed, which should be handled in the component
-  // For now, we'll apply the deliberationCost as a penalty
   if (deliberationCost > 0) {
-    const penaltyTurns = Math.floor(deliberationCost / 3); // Every 3 time points = 1 turn delay
+    const penaltyTurns = Math.floor(deliberationCost / 3);
     if (penaltyTurns > 0) {
       newState.market = clamp(newState.market - penaltyTurns * 5, 0, 100);
       newState.morale = clamp(newState.morale - penaltyTurns * 3, 0, 100);
@@ -266,19 +303,37 @@ export function processDecision(
     newState.hidden.decisionPatterns.fastDecisions++;
   }
   
-  // 6. Advance turn
+  // 6. Update narrative summary (keep last 10 turns)
+  const narrativeBeat = generateNarrativeBeat(scenario, choice, option, newState.turn);
+  newState.narrativeSummary.push(narrativeBeat);
+  if (newState.narrativeSummary.length > 10) {
+    newState.narrativeSummary = newState.narrativeSummary.slice(-10);
+  }
+  
+  // 7. Advance turn
   newState.turn++;
   newState.timePoints = 3; // Reset time budget
   
-  // 7. Check win/loss conditions
+  // 8. Check for exit scenario (player chose to end the game)
+  if (option.endsGame && option.exitType) {
+    newState.victory = true;
+    newState.exitType = option.exitType;
+    return newState;
+  }
+  
+  // 9. Check for new milestones
+  const newMilestones = checkMilestones(newState);
+  if (newMilestones.length > 0) {
+    newState.milestonesAchieved = [...newState.milestonesAchieved, ...newMilestones];
+  }
+  
+  // 10. Check loss conditions (any pillar <= 10)
   if (newState.cash <= 10) newState.gameOver = true;
   if (newState.morale <= 10) newState.gameOver = true;
   if (newState.market <= 10) newState.gameOver = true;
   if (newState.valuation <= 10) newState.gameOver = true;
   
-  if (newState.turn >= 15 && newState.valuation >= 70 && newState.cash >= 60) {
-    newState.victory = true;
-  }
+  // Note: No fixed turn victory - game continues indefinitely until exit or game over
   
   return newState;
 }
@@ -325,7 +380,13 @@ export function createInitialGameState(): GameState {
     
     // Flags
     gameOver: false,
-    victory: false
+    victory: false,
+    
+    // Persistence & Narrative
+    narrativeSummary: [],
+    milestonesAchieved: [],
+    sessionCount: 1,
+    lastPlayedAt: Date.now(),
   };
 }
 
