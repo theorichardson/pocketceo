@@ -289,3 +289,4 @@ export function getMilestoneProgress(gameState: GameState): {
   return { total, achieved, percentage };
 }
 
+

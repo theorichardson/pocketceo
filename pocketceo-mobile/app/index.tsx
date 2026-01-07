@@ -79,8 +79,8 @@ const SPRING_CONFIG = {
   mass: 0.5,
 };
 
-// API URL - change to your local IP for device testing
-const API_URL = __DEV__ ? 'http://192.168.2.237:3001' : 'https://your-production-server.com';
+// API URL - using Vercel in both dev and production
+const API_URL = 'https://server-theos-projects-465811d6.vercel.app';
 
 // ============ MARKDOWN PARSER ============
 // Simple cleanup function - strips markdown artifacts and normalizes whitespace
@@ -415,7 +415,22 @@ export default function GameScreen() {
     await clearGameState();
     
     const newState = createInitialGameState();
+    const scenario = selectNextScenario(newState, scenarioLibrary);
+    
+    // Reset all animation values first
+    translateX.value = 0;
+    rotation.value = 0;
+    expandProgress.value = 0;
+    overscrollY.value = 0;
+    hasPassedThreshold.value = false;
+    isExpandedShared.value = false;
+    isExpanded.current = false;
+    resultOpacity.value = 0;
+    
+    // Then update all state together
     setGameState(newState);
+    setCurrentScenario(scenario);
+    setCompetitorCountdown(scenario.urgency);
     setActualTimePoints(3);
     setShowResult(false);
     setResultText('');
@@ -424,21 +439,12 @@ export default function GameScreen() {
     setDiscussContent('');
     setSimulateContent('');
     setActiveSubPanel(null);
-
-    const scenario = selectNextScenario(newState, scenarioLibrary);
-    setCurrentScenario(scenario);
-    setCompetitorCountdown(scenario.urgency);
-    translateX.value = 0;
-    rotation.value = 0;
-    expandProgress.value = 0;
-    overscrollY.value = 0;
-    hasPassedThreshold.value = false;
-    isExpandedShared.value = false;
-    isExpanded.current = false;
+    setCardExiting(null);
+    setNewMilestones([]);
     
     // Save the new game state
     await saveGameState(newState);
-  }, []);
+  }, [translateX, rotation, expandProgress, overscrollY, hasPassedThreshold, isExpandedShared, resultOpacity]);
 
   // Continue saved game from startup dialog
   const handleContinueGame = useCallback(() => {
@@ -1819,6 +1825,8 @@ const styles = StyleSheet.create({
   },
   thinkScrollContent: {
     paddingBottom: 20,
+    flexGrow: 1,
+    justifyContent: 'center',
   },
   thinkSections: {
     gap: 16,

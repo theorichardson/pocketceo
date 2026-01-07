@@ -11,12 +11,22 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.pocketceo.app",
-      "buildNumber": "1",
       "infoPlist": {
         "NSAppTransportSecurity": {
-          "NSAllowsArbitraryLoads": true,
+          "NSAllowsArbitraryLoads": false,
           "NSAllowsLocalNetworking": true
-        }
+        },
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "privacyManifests": {
+        "NSPrivacyAccessedAPITypes": [
+          {
+            "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults",
+            "NSPrivacyAccessedAPITypeReasons": [
+              "CA92.1"
+            ]
+          }
+        ]
       }
     },
     "android": {
@@ -42,6 +52,13 @@
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#0a0a0a"
-    }
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "0c4fe198-02b9-4cdc-bcde-3e81f1777fa1"
+      }
+    },
+    "owner": "theorichardson"
   }
 }

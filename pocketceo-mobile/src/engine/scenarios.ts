@@ -22,9 +22,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.5
     },
     details: {
-      background: "First major customer signed. Team celebrating. Now the question: nurture this win or leverage it for growth?",
-      considerations: "• Happy customers become references and advocates\n• Case studies unlock sales pipeline\n• Attention is zero-sum: customer success vs new deals\n• Early reputation sticks—good or bad",
-      tradeoff: "Depth vs. velocity."
+      background: "After months of demos, you've landed a mid-sized enterprise on a two-year contract. Your customer success team wants to over-deliver, while sales sees this as the case study that could unlock ten more deals.",
+      considerations: "• Happy customers become references and advocates\n• Sales momentum compounds fast\n• Early reputation sticks—good or bad",
+      tradeoff: "Customer depth vs. sales velocity."
     },
     optionA: {
       text: "Focus on customer success",
@@ -48,9 +48,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.5
     },
     details: {
-      background: "Budget for one senior hire. CTO wants engineer. Sales wants closer. Both are bottlenecks.",
-      considerations: "• Engineers build what you sell\n• Salespeople sell what you build\n• Product velocity unlocks future deals\n• Closed deals fund future product\n• One choice starves the other",
-      tradeoff: "Build vs. sell."
+      background: "You have runway for exactly one senior hire this quarter. Your CTO argues technical debt is crushing velocity, while your sales lead shows a pipeline of deals stalling at negotiation.",
+      considerations: "• Engineers build what you sell, salespeople sell what you build\n• Product velocity unlocks future deals, but deals fund product\n• Strengthening one area exposes weakness in the other",
+      tradeoff: "Building capability vs. selling capacity."
     },
     optionA: {
       text: "Hire senior engineer",
@@ -74,9 +74,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.3
     },
     details: {
-      background: "Advisors pushing you to pick a lane. Product excellence, market capture, or technical innovation. Can't do all three.",
-      considerations: "• Quality builds loyalty but slows growth\n• Market share requires aggressive spending\n• Innovation creates moats but takes time\n• Companies that spread thin become nothing\n• Focus compounds, distraction kills",
-      tradeoff: "Excellence vs. expansion."
+      background: "Your advisory board met last week and reached consensus: you're spreading too thin. They want you to commit to a single strategic pillar—product excellence, market dominance, or technical innovation—for the next 18 months.",
+      considerations: "• Quality builds loyalty but limits speed\n• Market share requires aggressive spending\n• Companies that try everything become nothing",
+      tradeoff: "Excellence vs. expansion vs. innovation."
     },
     optionA: {
       text: "Product excellence focus",
@@ -105,9 +105,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 2.0
     },
     details: {
-      background: "Top-tier VC term sheet on the table. Big check, board seats, growth targets. Competitors are raising.",
-      considerations: "• VC funding buys speed, costs autonomy\n• Board pressure reshapes culture\n• Funded competitors usually win\n• Independence preserves what makes you special\n• No going back once you take the money",
-      tradeoff: "Fuel vs. freedom."
+      background: "A Sequoia partner has put a term sheet on the table: $50M at a $200M pre-money valuation, with two board seats and aggressive growth targets. Your runway is 14 months and competitors are raising aggressively.",
+      considerations: "• VC money buys speed but costs autonomy and control\n• Board pressure will reshape your culture\n• There's no going back once you take the money",
+      tradeoff: "Speed and capital vs. independence."
     },
     optionA: {
       text: "Take the money",
@@ -144,9 +144,9 @@ export const scenarioLibrary: Scenario[] = [
       followsDecision: { scenarioId: "vc_funding_initial", choice: "A" }
     },
     details: {
-      background: "Board demands aggressive hiring to hit growth targets. Triple the team in six months.",
-      considerations: "• Rapid hiring dilutes culture\n• Wrong hires are expensive and hard to undo\n• Board expectations shape future funding\n• Onboarding capacity is real\n• Missing targets damages credibility",
-      tradeoff: "Speed vs. quality."
+      background: "The quarterly board meeting didn't go well—your growth is 'solid' but they expected 'explosive.' They've mandated tripling the team in six months to hit revised targets, but your HR lead says onboarding capacity is maxed.",
+      considerations: "• Rapid hiring often dilutes culture and leads to bad hires\n• Missing board targets damages credibility and future funding\n• Onboarding capacity is a real constraint",
+      tradeoff: "Hiring speed vs. team quality."
     },
     optionA: {
       text: "Hire aggressively",
@@ -179,9 +179,9 @@ export const scenarioLibrary: Scenario[] = [
       requiresCommitments: ["has_vc_backing"]
     },
     details: {
-      background: "Rapid hiring created cliques. Old guard vs new hires. Culture fragmenting.",
-      considerations: "• Early employees carry institutional knowledge\n• Culture work is expensive and slow\n• Self-organization risks permanent split\n• Problems compound silently until explosion\n• Attrition of key people is hard to reverse",
-      tradeoff: "Integration vs. velocity."
+      background: "Your team has doubled in six months. The 'old guard' has started eating lunch separately, and two early employees have mentioned they're 'exploring options.' Engineering managers are caught between both camps.",
+      considerations: "• Early employees carry institutional knowledge that's hard to replace\n• Culture work is expensive and slow but preserves what made you special\n• Problems compound silently until they explode",
+      tradeoff: "Cultural integration vs. execution velocity."
     },
     optionA: {
       text: "Intensive culture onboarding",
@@ -205,9 +205,9 @@ export const scenarioLibrary: Scenario[] = [
       requiresCommitments: ["has_vc_backing"]
     },
     details: {
-      background: "Lead investor threatening to replace you. Missed targets two quarters running. Board divided.",
-      considerations: "• Founder-CEO changes often kill company soul\n• But missing targets damages everyone\n• Capitulation sets precedent for more demands\n• Resistance risks losing your job\n• Board relationships hard to repair once broken",
-      tradeoff: "Pride vs. pragmatism."
+      background: "You've missed targets two quarters in a row. The lead investor called an emergency board meeting and explicitly mentioned 'leadership changes' as an option. Your board is divided—some support you, others want 'adult supervision.'",
+      considerations: "• Founder-CEO transitions often kill the company soul\n• Capitulating saves your job short-term but sets bad precedent\n• Board relationships are hard to repair once broken",
+      tradeoff: "Capitulation vs. standing firm."
     },
     optionA: {
       text: "Commit to aggressive targets",
@@ -232,9 +232,9 @@ export const scenarioLibrary: Scenario[] = [
       pillarConditions: { market: { max: 60 } }
     },
     details: {
-      background: "Competitor just raised massive round. Recruiting your team. Customers asking questions.",
-      considerations: "• Emergency fundraising gets worse terms\n• Funded competitors can outspend you\n• Lean approach forces efficiency advantage\n• Team retention harder when outbid\n• Windows for funding close fast",
-      tradeoff: "Capital vs. independence."
+      background: "TechCrunch broke the news this morning: your direct competitor raised $100M from Andreessen Horowitz. They're already posting job ads targeting your best engineers, and customers are asking about your funding status.",
+      considerations: "• Emergency fundraising means significantly worse terms\n• Funded competitors can outspend you on talent and marketing\n• Staying lean forces efficiency but limits firepower",
+      tradeoff: "Emergency capital vs. bootstrapped independence."
     },
     optionA: {
       text: "Seek emergency funding",
@@ -264,9 +264,9 @@ export const scenarioLibrary: Scenario[] = [
       requiresCommitments: ["fundraising_mode"]
     },
     details: {
-      background: "Only interested VC offers brutal terms. Running out of runway. Accept or cut deep.",
-      considerations: "• Bad terms beat bankruptcy\n• Harsh preferences can wipe out founders\n• Cost cuts destroy momentum\n• Desperation is visible and contagious\n• Some companies never recover from bad deals",
-      tradeoff: "Survival vs. fairness."
+      background: "After 47 investor meetings, only one firm is willing to write a check. Their terms are harsh: 40% equity, 2x liquidation preference, anti-dilution ratchets. Your lawyer calls them 'aggressive but not predatory.' You have four months of runway.",
+      considerations: "• Bad terms still provide capital for survival\n• Harsh preferences can wipe out founders even in success\n• The alternative is layoffs and praying for profitability",
+      tradeoff: "Punitive terms vs. bankruptcy risk."
     },
     optionA: {
       text: "Accept harsh terms",
@@ -293,9 +293,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.5
     },
     details: {
-      background: "Feature 80% ready. Competitor launches in days. Ship now or polish first?",
-      considerations: "• First-mover advantage is real\n• Bad launches create lasting reputation damage\n• Bugs compound faster than features\n• Customers rarely forgive poor first impressions\n• Windows close fast in competitive markets",
-      tradeoff: "Speed vs. quality."
+      background: "Your flagship feature is 80% ready—engineering says two more weeks for polish. Marketing has intel that your competitor launches in five days, and QA has flagged 14 known issues.",
+      considerations: "• Being first matters—customers stick with initial solutions\n• But early bad reviews can tank momentum permanently\n• Quality matters more than speed, usually",
+      tradeoff: "First-mover advantage vs. quality reputation."
     },
     optionA: {
       text: "Launch now",
@@ -330,9 +330,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.0
     },
     details: {
-      background: "Product bugs went viral. Support overwhelmed. Press asking for comment. Crisis mode.",
-      considerations: "• Response speed signals priorities\n• Emergency sprints burn teams\n• Slow fixes bleed customers\n• Public mea culpas can build or destroy trust\n• Some customers leave regardless",
-      tradeoff: "Speed vs. sustainability."
+      background: "A viral Twitter thread documenting your product's bugs has 2,000 retweets. Your support queue has 500+ tickets, the team is demoralized, and the press is asking for comment.",
+      considerations: "• How you respond matters as much as fixing bugs\n• Emergency sprints burn out your team\n• Some customers will leave regardless of response",
+      tradeoff: "Emergency response vs. sustainable fixes."
     },
     optionA: {
       text: "Emergency bug fix sprint",
@@ -356,9 +356,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.0
     },
     details: {
-      background: "Competitor shipped first. Feature parity lost. Deals stalling. Need new angle fast.",
-      considerations: "• Second place rarely wins in enterprise\n• Price wars destroy margins\n• Upmarket moves take time\n• Differentiation requires conviction\n• Copying signals weakness",
-      tradeoff: "Match vs. differentiate."
+      background: "Your competitor launched while you were polishing. Their feature isn't better, but they got there first. Three of your pipeline deals just went cold, and sales is frustrated.",
+      considerations: "• Second place in enterprise software is often no place\n• Price wars are a race to the bottom\n• Sometimes the best response is differentiation on the next thing",
+      tradeoff: "Matching features vs. finding new angle."
     },
     optionA: {
       text: "Price war",
@@ -383,9 +383,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.5
     },
     details: {
-      background: "Growth flat. CTO proposes pivot. Sales wants to persist. Team divided.",
-      considerations: "• Most pivots fail\n• But persistence with broken model is worse\n• Pivots confuse customers and team\n• Market timing matters more than execution\n• Data helps but doesn't decide",
-      tradeoff: "Pivot vs. persist."
+      background: "You've been grinding for months but growth is stuck. Your CTO has been prototyping a new direction that's showing promise in early tests, while your sales VP believes the current approach just needs more time.",
+      considerations: "• Most pivots fail, but persisting with something broken is worse\n• Pivots confuse customers and team alignment\n• Data helps but sometimes you have to trust your gut",
+      tradeoff: "Major pivot vs. persistent execution."
     },
     optionA: {
       text: "Major product pivot",
@@ -412,9 +412,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 2.0
     },
     details: {
-      background: "Team working unsustainable hours. Exhaustion visible. HR warning of attrition risk.",
-      considerations: "• Burnout accumulates silently until explosion\n• Recovery takes 3x longer than prevention\n• Exhausted people make expensive mistakes\n• Rest improves creativity and output\n• Short-term velocity vs long-term capacity",
-      tradeoff: "Push vs. preserve."
+      background: "Your HR manager pulled you aside with concerning data: 60% of the team logged more than 60 hours last week, and sick days are up 200%. HR is proposing mandatory time off.",
+      considerations: "• Burnout accumulates silently until people break\n• Recovery takes much longer than prevention\n• Exhausted employees make mistakes, get sick, and quit",
+      tradeoff: "Pushing through vs. forcing rest."
     },
     optionA: {
       text: "Mandatory vacation + 4-day weeks",
@@ -448,9 +448,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.0
     },
     details: {
-      background: "Multiple senior resignations. Citing burnout. Remaining team shaken. Crisis compounding.",
-      considerations: "• Counter-offers rarely retain long-term\n• Institutional knowledge walks out the door\n• Attrition cascades—others follow\n• Hiring replacements takes months\n• Precedents are expensive",
-      tradeoff: "Pay vs. rebuild."
+      background: "Four resignation letters landed on your desk this week: your best engineer, your product lead, and two senior devs. They're citing burnout and going to competitors offering better work-life balance.",
+      considerations: "• Counter-offers set expensive precedents and rarely work long-term\n• Institutional knowledge is walking out the door\n• Once key people leave, attrition cascades",
+      tradeoff: "Counter-offering vs. fresh recruiting."
     },
     optionA: {
       text: "Counter-offer packages",
@@ -473,9 +473,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.0
     },
     details: {
-      background: "Team returned from rest energized. Fresh ideas flowing. Window of opportunity.",
-      considerations: "• Energy is temporary—use it wisely\n• Sustainable pace builds long-term capacity\n• Sprints capitalize but risk repeat burnout\n• Culture forms from repeated choices\n• Gratitude is a leadership asset",
-      tradeoff: "Sustain vs. capitalize."
+      background: "The forced break worked. People came back with fresh perspectives, and three new product ideas emerged from a casual brainstorm. The team is energized and grateful.",
+      considerations: "• This energy won't last forever—how you channel it matters\n• Sustainable pace preserves the feeling long-term\n• A well-timed sprint could capitalize on momentum",
+      tradeoff: "Sustaining energy vs. capitalizing on momentum."
     },
     optionA: {
       text: "Maintain sustainable pace",
@@ -500,9 +500,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.2
     },
     details: {
-      background: "Lead engineer has big tech offer. Critical to infrastructure. Wants to stay if you match.",
-      considerations: "• Counter-offers often delay inevitable departure\n• Key technical leaders are irreplaceable short-term\n• Matching sets expensive precedent\n• Losing them sets projects back months\n• Market rates create budget pressure",
-      tradeoff: "Retain vs. precedent."
+      background: "Sarah, your lead architect, got a Google offer at $400K total comp plus equity. She loves the company but has a family to consider. She built 60% of your core infrastructure.",
+      considerations: "• Losing her would set engineering back six months minimum\n• But matching sets an expensive precedent across the team\n• Counter-offers delay the inevitable more often than not",
+      tradeoff: "Retention cost vs. precedent risk."
     },
     optionA: {
       text: "Match the offer",
@@ -526,9 +526,9 @@ export const scenarioLibrary: Scenario[] = [
       requiresCommitments: ["has_vc_backing"]
     },
     details: {
-      background: "Board pushing diversity initiative. Current team homogeneous. Formal program or status quo?",
-      considerations: "• Diverse teams outperform on innovation\n• Real programs require investment and patience\n• Half-measures often backfire\n• Hiring speed vs intentional building\n• Signals company values",
-      tradeoff: "Inclusion vs. speed."
+      background: "Your board reviewed workforce demographics and raised concerns—the team is 80% similar backgrounds. They want a formal D&I program, but some hiring managers worry about slower processes.",
+      considerations: "• Diverse teams outperform on innovation metrics\n• Real programs require investment and patience\n• Half-measures often backfire worse than doing nothing",
+      tradeoff: "Diversity investment vs. hiring speed."
     },
     optionA: {
       text: "Structured D&I program",
@@ -554,9 +554,9 @@ export const scenarioLibrary: Scenario[] = [
       pillarConditions: { valuation: { min: 50 } }
     },
     details: {
-      background: "Major company acquisition offer. Board split. Life-changing money vs continued building.",
-      considerations: "• Exits lock returns, cap upside\n• Acquisitions rarely retain founders long-term\n• Independence requires more risk and runway\n• Integration often fails\n• Board dynamics shift post-offer",
-      tradeoff: "Exit vs. build."
+      background: "A Fortune 500 company reached out through your lead investor. After due diligence, they've offered $80M for full acquisition. Your co-founder is intrigued, and the board is split.",
+      considerations: "• An exit now locks in returns but caps upside\n• Most acquisitions fail to retain founding teams long-term\n• Independence means more risk but the journey continues",
+      tradeoff: "Acquisition exit vs. independent building."
     },
     optionA: {
       text: "Accept acquisition",
@@ -581,9 +581,9 @@ export const scenarioLibrary: Scenario[] = [
       pillarConditions: { market: { max: 55 } }
     },
     details: {
-      background: "Competitor slashed prices. Deals pausing. Sales wants to match. Finance warns of margin death.",
-      considerations: "• Price wars destroy value for everyone\n• Matching compresses all customer margins\n• Premium positioning filters for quality buyers\n• Lost deals often weren't good deals anyway\n• Race to bottom rarely has winners",
-      tradeoff: "Volume vs. margin."
+      background: "Your competitor just slashed prices by 40%. Three deals in your pipeline paused to 'evaluate options,' and sales is panicking. Finance warns about margin destruction.",
+      considerations: "• Price wars tend to destroy value for everyone\n• Matching prices compresses margins across all customers\n• Premium positioning filters for quality buyers anyway",
+      tradeoff: "Market share volume vs. healthy margins."
     },
     optionA: {
       text: "Match competitor pricing",
@@ -608,9 +608,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.0
     },
     details: {
-      background: "Team split on remote vs office. Both camps dug in. Decision will create winners and losers.",
-      considerations: "• Remote opens global talent pool\n• Office enables spontaneous collaboration\n• Hybrid satisfies nobody\n• Decision will cause attrition\n• Defines company identity long-term",
-      tradeoff: "Access vs. cohesion."
+      background: "The question has been simmering for months. Half the team relocated expecting to stay remote, while the other half is frustrated by Zoom fatigue. Both camps have dug in.",
+      considerations: "• Full remote opens global talent pools but challenges culture\n• Office returns drive collaboration but will lose remote talent\n• The decision will cause turnover either way",
+      tradeoff: "Talent access vs. in-person cohesion."
     },
     optionA: {
       text: "Full remote",
@@ -635,9 +635,9 @@ export const scenarioLibrary: Scenario[] = [
       pillarConditions: { valuation: { min: 45 } }
     },
     details: {
-      background: "COO wants formal processes. Engineers resist bureaucracy. At awkward scaling inflection.",
-      considerations: "• Zero process creates dangerous chaos\n• Too much process kills startup speed\n• Right balance shifts as you scale\n• Recent incidents demand response\n• Velocity is competitive advantage",
-      tradeoff: "Control vs. speed."
+      background: "Your COO is proposing formal change management—code review gates, approval workflows, documentation requirements. Engineering is resisting, saying bureaucracy kills startups.",
+      considerations: "• You're at the size where startup chaos becomes dangerous\n• But corporate process kills the speed that makes startups competitive\n• Recent incidents caused by rushed changes demand response",
+      tradeoff: "Process controls vs. startup velocity."
     },
     optionA: {
       text: "Implement formal processes",
@@ -664,9 +664,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 0.8
     },
     details: {
-      background: "Potential data breach detected. Extent unclear. Next 72 hours critical.",
-      considerations: "• Cover-ups are always worse than crimes\n• Full disclosure builds trust, causes pain\n• Legal wants assessment complete first\n• Customers never forgive secrecy\n• Breaches can end companies",
-      tradeoff: "Transparency vs. assessment."
+      background: "Your security team flagged suspicious activity showing potential unauthorized access to customer data. The extent is unclear. Legal wants to wait for full assessment; security recommends immediate disclosure.",
+      considerations: "• Data breaches can end companies—response matters more than the breach\n• Full disclosure builds long-term trust but causes immediate pain\n• The cover-up is always worse than the crime",
+      tradeoff: "Immediate transparency vs. complete assessment first."
     },
     optionA: {
       text: "Full disclosure + audit",
@@ -690,9 +690,9 @@ export const scenarioLibrary: Scenario[] = [
       pillarConditions: { morale: { max: 45 } }
     },
     details: {
-      background: "Co-founder conflict at breaking point. Team sensing tension. Vision fundamentally misaligned.",
-      considerations: "• Co-founder divorces are expensive and public\n• Buyouts are clean but costly\n• Power struggles destroy companies\n• Team needs stable leadership\n• Sometimes partnerships must end",
-      tradeoff: "Partnership vs. progress."
+      background: "The disagreements have been building for months. Last night's board meeting devolved into a shouting match between you and your co-founder about fundamental direction. The team senses the tension.",
+      considerations: "• Co-founder breakups are like divorces—expensive, painful, public\n• Buyouts are clean but costly; power struggles are destructive\n• Sometimes the best partnerships need to end for both to thrive",
+      tradeoff: "Working relationship vs. clean separation."
     },
     optionA: {
       text: "Negotiate buyout",
@@ -718,9 +718,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 3.0
     },
     details: {
-      background: "90 days of runway left. Board demands drastic action. Company survival at stake.",
-      considerations: "• Layoffs extend runway, destroy capability\n• Desperate sales efforts rarely work\n• Team morale impacts everything\n• Rumors spread fast and poison culture\n• No good options, only least bad",
-      tradeoff: "Cut vs. sprint."
+      background: "Your CFO just walked out of a board meeting white-faced. At current burn, you have 90 days before checks start bouncing. The board wants to see drastic action. Employees don't know yet, but rumors are spreading.",
+      considerations: "• Layoffs extend runway but devastate morale and capability\n• Sales blitzes might work but feel desperate and rarely succeed\n• No good options here, only least bad",
+      tradeoff: "Deep layoffs vs. all-out sales push."
     },
     optionA: {
       text: "Emergency layoffs (30%)",
@@ -746,9 +746,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.2
     },
     details: {
-      background: "Strong European demand. Losing deals to timezone gaps. Expansion vs focus decision.",
-      considerations: "• International expansion is expensive and complex\n• Timing windows open and close\n• Local presence converts deals\n• Complexity compounds with distance\n• Home market depth vs global breadth",
-      tradeoff: "Expand vs. dominate."
+      background: "European inbound leads are up 300% this quarter. Your sales team keeps losing deals because of timezone issues and lack of local presence. Your COO is proposing opening a London office.",
+      considerations: "• International expansion is expensive and adds significant complexity\n• Local presence converts deals but fragments operations\n• Most companies either expand too early or wait too long",
+      tradeoff: "International expansion vs. home market dominance."
     },
     optionA: {
       text: "Open European office",
@@ -777,9 +777,9 @@ export const scenarioLibrary: Scenario[] = [
       requiresCommitments: ["international_presence"]
     },
     details: {
-      background: "Distributed teams struggling with coordination. Meetings missed. Both sides frustrated.",
-      considerations: "• Async work requires documentation discipline\n• Overlapping hours sacrifice work-life balance\n• Neither side should feel second-class\n• Culture forms from these choices\n• Scale requires intentional process",
-      tradeoff: "Async vs. overlap."
+      background: "Your London and SF teams are struggling to synchronize. Meetings are getting missed, decisions are delayed, and both sides feel out of the loop. Middle managers are exhausted from bridging the gap.",
+      considerations: "• Async processes require documentation discipline but enable flexibility\n• Overlapping hours are easier but sacrifice work-life balance\n• How you solve this shapes culture for years",
+      tradeoff: "Async processes vs. overlapping work hours."
     },
     optionA: {
       text: "Invest in async processes",
@@ -805,9 +805,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.3
     },
     details: {
-      background: "Largest customer churning. 25% of revenue at risk. Champion gone, new buyer prefers competitor.",
-      considerations: "• Customer concentration creates fragility\n• Feature requests bend roadmap\n• Lost deals often weren't good fits anyway\n• Short-term pain vs strategic clarity\n• Chasing bad fits wastes resources",
-      tradeoff: "Retain vs. focus."
+      background: "Your largest customer called to say they're not renewing—they represent 25% of ARR. The VP who championed your product got laid off, and the new VP prefers your competitor. Sales is panicking.",
+      considerations: "• Customer concentration risk just materialized\n• Building requested features might save this deal but bends roadmap\n• Lost deals often weren't good fits anyway",
+      tradeoff: "Bending to retain vs. letting them go."
     },
     optionA: {
       text: "Build requested features",
@@ -832,9 +832,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.8
     },
     details: {
-      background: "Technical debt crisis. Simple features taking weeks. CTO wants full stop to refactor.",
-      considerations: "• Tech debt compounds like interest\n• Breaking point is expensive to cross\n• Refactoring pauses customer features\n• Building on broken foundation costs more later\n• Engineering morale suffers either way",
-      tradeoff: "Fix vs. ship."
+      background: "Your CTO just presented an alarming technical assessment. Years of 'move fast' shortcuts have compounded—simple features now take weeks. Engineers are frustrated and embarrassed.",
+      considerations: "• Technical debt is invisible until it isn't—you've hit the breaking point\n• Refactoring pauses customer-facing work completely\n• Building on a shaky foundation will only make things worse",
+      tradeoff: "Refactoring pause vs. shipping on broken foundation."
     },
     optionA: {
       text: "Major refactoring sprint",
@@ -862,9 +862,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.0
     },
     details: {
-      background: "Customers demanding roadmap delivery. Frustrated by delays. Evaluating alternatives.",
-      considerations: "• Invisible improvements don't count to customers\n• Rushing creates new problems\n• Customer patience has limits\n• Communication matters as much as delivery\n• Lost customers rarely return",
-      tradeoff: "Quality vs. urgency."
+      background: "Your customer advisory board met yesterday. The feedback was harsh: 'Where are the features you promised?' Three members mentioned competitor evaluations. You've been heads-down on technical improvements customers can't see.",
+      considerations: "• Invisible improvements don't count to customers\n• Rushing features repeats past mistakes\n• Communication matters as much as actual delivery",
+      tradeoff: "Quality improvements vs. urgent shipping."
     },
     optionA: {
       text: "Rush new features",
@@ -889,9 +889,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.0
     },
     details: {
-      background: "Major company wants strategic partnership. Distribution potential huge. Strings attached.",
-      considerations: "• Enterprise partnerships promise scale\n• But create dependency on their priorities\n• Integration work diverts resources\n• Channel conflict can emerge\n• Exit opportunities may increase or decrease",
-      tradeoff: "Scale vs. control."
+      background: "A Fortune 500 company approached about a 'strategic partnership.' After initial conversations, they want to integrate your product into their ecosystem. Their BD team is enthusiastic, but your product team worries about being sucked into their roadmap.",
+      considerations: "• Big company partnerships can make or break startups\n• Distribution through an enterprise giant could 10x your reach\n• But you become dependent on their priorities and timelines",
+      tradeoff: "Distribution scale vs. product control."
     },
     optionA: {
       text: "Pursue partnership",
@@ -920,9 +920,9 @@ export const scenarioLibrary: Scenario[] = [
       requiresCommitments: ["enterprise_partner"]
     },
     details: {
-      background: "Partner demanding custom features. Threatens to exit. Engineering estimates months of one-off work.",
-      considerations: "• Custom features alienate broader market\n• Losing partnership is expensive and public\n• Leverage dynamics favor large partners\n• One-off work creates maintenance burden\n• Product vision vs revenue reality",
-      tradeoff: "Bend vs. lose."
+      background: "Your enterprise partner just sent a list of 'required' features for their Q4 launch. Half aren't on your roadmap, and they've implied the partnership is at risk. Engineering estimates three months of work for features only one customer needs.",
+      considerations: "• This is the tax you pay for enterprise partnerships—they have leverage\n• Custom features for one partner can alienate your broader market\n• But losing this partnership is expensive and embarrassing",
+      tradeoff: "Custom development vs. losing partnership."
     },
     optionA: {
       text: "Build custom features",
@@ -947,9 +947,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 0.9
     },
     details: {
-      background: "Major press wants feature story. Requires sharing sensitive metrics publicly.",
-      considerations: "• Press supercharges recruiting and sales\n• But exposes numbers to competitors\n• Transparency builds trust\n• Sets public expectations you must meet\n• Hard to walk back once public",
-      tradeoff: "Visibility vs. privacy."
+      background: "A TechCrunch reporter reached out for a feature story. They want to do a deep dive, but they need 'real numbers'—ARR, growth rate, churn. Marketing is ecstatic about the exposure; finance worries about revealing competitive intelligence.",
+      considerations: "• Press coverage can supercharge recruiting and sales\n• But once your numbers are public, competitors and customers see them\n• Transparency builds trust but sets expectations",
+      tradeoff: "Press visibility vs. competitive privacy."
     },
     optionA: {
       text: "Share metrics publicly",
@@ -973,9 +973,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.1
     },
     details: {
-      background: "Team split on compensation: equity vs cash. Can't maximize both. Philosophy shapes culture.",
-      considerations: "• Equity attracts believers, loses mercenaries\n• Cash attracts experience, increases burn\n• Philosophy signals company type\n• Consistency matters for fairness\n• Market rates create pressure",
-      tradeoff: "Upside vs. stability."
+      background: "As you've grown, compensation philosophy has become contentious. Early employees want equity upside; newer hires want cash for mortgages. HR is trying to build a consistent framework, but you can't afford to maximize both.",
+      considerations: "• Equity-heavy attracts missionaries but loses mercenaries\n• Cash-heavy attracts experience but increases burn significantly\n• Your philosophy signals what kind of company you are",
+      tradeoff: "Equity upside vs. cash stability."
     },
     optionA: {
       text: "Equity-heavy compensation",
@@ -1001,9 +1001,9 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.0
     },
     details: {
-      background: "CTO wants platform strategy. APIs, developer ecosystem. Multi-year bet, uncertain payoff.",
-      considerations: "• Platforms create powerful network effects\n• But most platform plays fail\n• Requires years before payoff\n• Product focus ships faster\n• Ecosystem lock-in is valuable",
-      tradeoff: "Platform vs. product."
+      background: "Your CTO has a vision: turn your product into a platform with APIs and a developer ecosystem. It would fundamentally change your business model. Engineering loves the challenge; sales worries about complexity.",
+      considerations: "• Platforms can become incredibly valuable through ecosystem effects\n• But most platform plays fail—it's a multi-year bet\n• Product focus ships faster and shows returns sooner",
+      tradeoff: "Platform ecosystem vs. focused product."
     },
     optionA: {
       text: "Build developer platform",
@@ -1025,9 +1025,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Growing team needs a VP of Engineering. Two candidates: ex-FAANG manager or technical co-founder from failed startup.",
     urgency: 3,
     details: {
-      background: "Engineering team outgrown current leadership. VP needed. ex-FAANG or startup veteran?",
-      considerations: "• FAANG brings process, risks bureaucracy\n• Startup vet brings scrappiness, lacks scale experience\n• Team stretched thin needs help now\n• Board credibility matters for funding\n• Cultural fit determines success",
-      tradeoff: "Process vs. speed."
+      background: "Your engineering team has grown to 25 people and needs experienced leadership. Two strong candidates: an ex-FAANG manager with proven process skills, or a technical co-founder from a failed startup.",
+      considerations: "• FAANG experience brings process and scale but risks bureaucracy\n• Startup veteran brings scrappiness and speed but lacks scale experience  \n• Cultural fit will determine success either way",
+      tradeoff: "Process expertise vs. startup scrappiness."
     },
     triggers: {
       minTurn: 10,
@@ -1052,9 +1052,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Customers keep asking for a complementary product. Could double TAM or fragment focus.",
     urgency: 4,
     details: {
-      background: "Customers requesting complementary product. Could double TAM or fragment focus.",
-      considerations: "• Most second products fail\n• But untapped market opportunity is real\n• Split focus dilutes core product\n• Upsell potential increases deal size\n• Timing windows matter",
-      tradeoff: "Focus vs. expand."
+      background: "Multiple enterprise customers have requested a related product that doesn't exist in the market. Your core product is stable but growth is slowing. This could reignite momentum or fragment focus completely.",
+      considerations: "• Most second products fail to gain traction\n• But the untapped market opportunity appears real\n• Split focus often dilutes execution on the core product",
+      tradeoff: "Core focus vs. product expansion."
     },
     triggers: {
       minTurn: 12,
@@ -1080,9 +1080,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Major reseller wants to sell your product to their customer base. 40% revenue share required.",
     urgency: 3,
     details: {
-      background: "Major reseller wants to sell your product. Massive reach, but 40% revenue share required.",
-      considerations: "• Channel partners accelerate growth\n• But reduce margins and control\n• Support burden increases\n• Customer relationships indirect\n• Pipeline can 3x overnight",
-      tradeoff: "Reach vs. margin."
+      background: "A major IT reseller approached you about distributing your product to their 5,000-customer base. Their network could triple your pipeline overnight, but they want 40% of every deal and will own the customer relationships.",
+      considerations: "• Channel partnerships can 3x your reach virtually overnight\n• But they reduce margins significantly and create indirect relationships\n• Support complexity increases with another layer",
+      tradeoff: "Distribution reach vs. margin control."
     },
     triggers: {
       minTurn: 10,
@@ -1108,9 +1108,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Fortune 100 company interested, but they need SOC 2, on-prem deployment, and dedicated support.",
     urgency: 3,
     details: {
-      background: "Fortune 100 wants in. Needs SOC 2, on-prem, dedicated support. Massive deal, massive work.",
-      considerations: "• Enterprise logos unlock more enterprise\n• But requirements reshape product\n• Six months of engineering time\n• Revenue concentration creates risk\n• One customer shouldn't drive roadmap",
-      tradeoff: "Logo vs. focus."
+      background: "A Fortune 100 company is evaluating your product, but they need SOC 2 compliance, on-premise deployment option, and dedicated support. It's a $2M deal—your largest by far—but engineering estimates six months of work.",
+      considerations: "• Enterprise logos unlock more enterprise deals in the future\n• But their requirements will reshape your roadmap\n• Revenue concentration on one customer creates risk",
+      tradeoff: "Enterprise logo vs. product focus."
     },
     triggers: {
       minTurn: 12,
@@ -1136,9 +1136,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Competitor launched 3 features you were planning. Ship fast or differentiate?",
     urgency: 2,
     details: {
-      background: "Competitor shipped your roadmap features first. Customers asking questions. Deals stalling.",
-      considerations: "• Feature parity is table stakes\n• But copying signals weakness\n• Differentiation requires conviction\n• Rush jobs create tech debt\n• Market timing matters",
-      tradeoff: "Parity vs. differentiate."
+      background: "Your competitor's product update announcement included three features that were on your next quarter's roadmap. Customers are emailing to ask about your response. Sales reports that two deals have gone cold.",
+      considerations: "• Feature parity is often table stakes to compete\n• But openly copying competitors signals weakness\n• Differentiation requires conviction and time",
+      tradeoff: "Matching features vs. differentiating strategy."
     },
     triggers: {
       minTurn: 8,
@@ -1163,9 +1163,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Churn is creeping up. VP Revenue wants dedicated customer success team. Big investment.",
     urgency: 3,
     details: {
-      background: "Churn creeping up. Retention dropping. Need dedicated customer success team.",
-      considerations: "• Acquiring costs 5x more than retaining\n• CS teams are expensive\n• Churn is death spiral for SaaS\n• Support overwhelmed, needs help\n• Investment pays back long-term",
-      tradeoff: "Invest vs. grow."
+      background: "Monthly churn has crept from 2% to 4% over three months. Your VP Revenue is proposing a dedicated customer success team—five hires at $500K annually. Support is overwhelmed and can't give customers proactive attention.",
+      considerations: "• Acquiring new customers costs 5x more than retaining existing ones\n• Customer success teams are expensive investments\n• For SaaS companies, rising churn is an existential threat",
+      tradeoff: "Retention investment vs. new growth."
     },
     triggers: {
       minTurn: 10,
@@ -1190,9 +1190,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Team outgrowing current space. Expensive new HQ vs hub-and-spoke model with smaller offices.",
     urgency: 4,
     details: {
-      background: "Office at 150% capacity. New HQ or distributed model? Long-term bet on work's future.",
-      considerations: "• Nice offices aid recruiting\n• But 5-year leases lock you in\n• Remote-first is winning talent war\n• In-person culture creates bonds\n• Real estate bets hard to reverse",
-      tradeoff: "Presence vs. flexibility."
+      background: "Your office is at 150% capacity with people working from couches and conference rooms. Real estate is proposing two options: a beautiful new downtown HQ with a 5-year lease, or distributed hub-and-spoke offices across the city.",
+      considerations: "• Impressive headquarters help with recruiting and client meetings\n• But long-term leases lock in fixed costs and reduce flexibility\n• This decision is a bet on the future of work",
+      tradeoff: "Impressive presence vs. financial flexibility."
     },
     triggers: {
       minTurn: 12,
@@ -1218,9 +1218,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "CTO proposes major reorg: pods vs squads vs traditional teams. Each has strong advocates.",
     urgency: 3,
     details: {
-      background: "Engineering at 40 people. Coordination bottleneck. CTO proposes full reorg.",
-      considerations: "• Reorgs are painful and disruptive\n• But structure debt kills velocity\n• What worked at 15 fails at 40\n• Pods vs squads vs traditional teams\n• Culture shifts with structure",
-      tradeoff: "Disrupt vs. drift."
+      background: "Your engineering team has grown to 40 people and coordination is becoming a bottleneck. Your CTO wants a full restructure from traditional teams to autonomous pods. It will be disruptive but could unlock velocity.",
+      considerations: "• Reorganizations are painful and slow down work temporarily\n• But organizational debt kills velocity over time\n• Structures that worked at 15 people fail at 40",
+      tradeoff: "Disruptive reorg vs. structural drift."
     },
     triggers: {
       minTurn: 15,
@@ -1245,9 +1245,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Everyone's adding AI. Your team could build ML features but it would delay core roadmap by 6 months.",
     urgency: 3,
     details: {
-      background: "Everyone adding AI. Customers asking. Delay roadmap 6 months or skip it?",
-      considerations: "• AI is either fundamental or hype\n• Building in-house is expensive\n• Buying creates integration complexity\n• Waiting risks falling behind\n• Core roadmap delays cost deals",
-      tradeoff: "Trend vs. focus."
+      background: "Every competitor just announced AI features. Three customers have asked when you're adding ML capabilities. Your data science lead thinks it's feasible but would require six months and delay the core roadmap.",
+      considerations: "• AI could be fundamental technology or passing hype\n• Building in-house is expensive and requires new talent\n• But waiting risks falling behind if this is a real shift",
+      tradeoff: "AI investment vs. core focus."
     },
     triggers: {
       minTurn: 12,
@@ -1272,9 +1272,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Struggling competitor available for acquisition. Could consolidate market or become expensive distraction.",
     urgency: 3,
     details: {
-      background: "Struggling competitor for sale. 20% market share. Consolidation or distraction?",
-      considerations: "• Most acquisitions fail to deliver\n• But market consolidation is valuable\n• Integration is hard and expensive\n• Culture clashes common\n• Eliminating competition has worth",
-      tradeoff: "Buy vs. let fail."
+      background: "Your struggling competitor is for sale—they have 20% market share but burned through their funding. Investment bankers are quietly shopping them. Acquiring them could consolidate the market or become a massive distraction.",
+      considerations: "• Most acquisitions fail to deliver promised value\n• But market consolidation is inherently valuable\n• Integration is always harder and more expensive than expected",
+      tradeoff: "Acquisition growth vs. organic focus."
     },
     triggers: {
       minTurn: 18,
@@ -1300,9 +1300,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Investors want to add their operating partner to the board. Another oversight voice.",
     urgency: 4,
     details: {
-      background: "Investor pushing to add operating partner to board. More help or more oversight?",
-      considerations: "• More board seats mean more opinions\n• Operating partners bring experience\n• But dynamics are delicate\n• New voices can help or gridlock\n• Hard to remove once added",
-      tradeoff: "Help vs. control."
+      background: "Your lead investor just proposed adding their operating partner to the board. They frame it as 'bringing in someone who's scaled companies before,' but it's another voice in the room and harder to get unanimous decisions.",
+      considerations: "• Operating partners can bring valuable experience\n• But more board seats mean more opinions and potential gridlock\n• Board members are nearly impossible to remove once added",
+      tradeoff: "Experienced help vs. decision control."
     },
     triggers: {
       minTurn: 10,
@@ -1327,9 +1327,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "New data privacy laws require significant product changes. Compliance is expensive but violations are worse.",
     urgency: 2,
     details: {
-      background: "New privacy laws expanding. Compliance expensive. Violations worse. Engineering time trade-off.",
-      considerations: "• Non-compliance risks fines and reputation\n• Compliance delays roadmap months\n• Early compliance can differentiate\n• Legal requirements keep expanding\n• Cost of waiting compounds",
-      tradeoff: "Comply vs. ship."
+      background: "New data privacy regulations are expanding to your jurisdiction. Legal says compliance will take four months of engineering time. Violating the law risks six-figure fines and reputational damage, but delaying the roadmap costs deals.",
+      considerations: "• Non-compliance risks significant fines and reputation damage\n• But compliance work delays customer-facing features by months\n• Early compliance can become a differentiator",
+      tradeoff: "Compliance priority vs. shipping features."
     },
     triggers: {
       minTurn: 10,
@@ -1353,9 +1353,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Growth is slowing. Marketing wants to launch freemium tier to boost top of funnel.",
     urgency: 3,
     details: {
-      background: "Growth slowing. Marketing wants freemium tier. Competitors all offer free.",
-      considerations: "• Freemium explodes top-of-funnel\n• But creates support burden without revenue\n• Risks cannibalizing paid conversions\n• Some products work free, others don't\n• Hard to reverse once launched",
-      tradeoff: "Volume vs. quality."
+      background: "Growth has slowed to 10% MoM. Your marketing VP wants to launch a freemium tier to boost top-of-funnel signups. All your competitors offer a free version, but you've stayed premium-only.",
+      considerations: "• Freemium can explode top-of-funnel numbers\n• But it creates support burden without immediate revenue\n• Risks cannibalizing paid conversions and hard to reverse",
+      tradeoff: "Signup volume vs. lead quality."
     },
     triggers: {
       minTurn: 12,
@@ -1380,9 +1380,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Top 5 accounts want dedicated account managers. Expensive but might prevent churn.",
     urgency: 3,
     details: {
-      background: "Top accounts feel neglected. Want dedicated managers. Expensive retention insurance.",
-      considerations: "• Losing top account costs more than hiring\n• White-glove doesn't scale\n• But neither does losing best customers\n• Creates two-tier service model\n• Retention ROI hard to measure",
-      tradeoff: "Invest vs. scale."
+      background: "Your top five accounts—representing 40% of ARR—have been asking for dedicated account managers. They feel neglected compared to enterprise customers at competitors. It's expensive retention insurance.",
+      considerations: "• Losing a top account costs far more than hiring an account manager\n• White-glove service doesn't scale but neither does losing your best customers\n• Creates a two-tier service model across your base",
+      tradeoff: "Strategic investment vs. scalable operations."
     },
     triggers: {
       minTurn: 14,
@@ -1407,9 +1407,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Industry thought leader offers exclusive partnership. High cost but massive reach.",
     urgency: 3,
     details: {
-      background: "Tech influencer with massive reach wants exclusive partnership. High cost, uncertain ROI.",
-      considerations: "• Influencer marketing unproven for B2B\n• Their reputation becomes yours\n• Massive reach, but conversion unknown\n• Relationships unpredictable\n• Could be game-changer or waste",
-      tradeoff: "Reach vs. ROI."
+      background: "A tech industry thought leader with 500K followers has offered an exclusive partnership for $200K annually. They'd promote your product regularly, but B2B influencer marketing is unproven and their reputation becomes tied to yours.",
+      considerations: "• Influencer marketing is largely unproven in B2B\n• Massive reach potential but conversion rates unknown\n• The relationship could be a game-changer or expensive mistake",
+      tradeoff: "Brand reach vs. ROI certainty."
     },
     triggers: {
       minTurn: 8,
@@ -1434,9 +1434,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Developers love your free API. Product team wants to monetize it. Community might revolt.",
     urgency: 3,
     details: {
-      background: "10K developers using free API. Some building businesses on it. Monetize or keep free?",
-      considerations: "• Free API drove organic growth\n• But it's a cost center\n• Developer trust hard to rebuild\n• Monetization might cause revolt\n• Giving away value forever unsustainable",
-      tradeoff: "Revenue vs. goodwill."
+      background: "Over 10,000 developers are using your free API, and some have built profitable businesses on top of it. Finance calculates API costs at $50K monthly. Product wants to monetize; engineering worries about community backlash.",
+      considerations: "• The free API drove significant organic growth\n• But it's a growing cost center with no revenue\n• Developer trust is incredibly hard to rebuild once broken",
+      tradeoff: "API revenue vs. community goodwill."
     },
     triggers: {
       minTurn: 12,
@@ -1461,9 +1461,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Board suggests you get an executive coach. Sign of support or vote of no confidence?",
     urgency: 4,
     details: {
-      background: "Board suggests executive coach. Investment in you or vote of no confidence?",
-      considerations: "• Many successful CEOs have coaches\n• Self-improvement is strength\n• But optics matter in leadership\n• Team might interpret as weakness\n• Board signal could go either way",
-      tradeoff: "Growth vs. optics."
+      background: "At the last board meeting, your lead investor suggested you work with an executive coach—framed as an investment in your development. The tone was supportive but you're unsure if this signals confidence or concern.",
+      considerations: "• Many successful CEOs use coaches and it's a sign of self-awareness\n• But the team might interpret it as the board losing confidence\n• How you frame it matters as much as the decision itself",
+      tradeoff: "Personal growth vs. leadership optics."
     },
     triggers: {
       minTurn: 10,
@@ -1488,9 +1488,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Engineering struggling to close candidates. Current 6-round process may be too intense.",
     urgency: 3,
     details: {
-      background: "Offer acceptance rate dropped 80% to 50%. Six-round process too intense?",
-      considerations: "• Competition for talent is fierce\n• Easier process risks bad hires\n• Hard process loses good candidates\n• Bar matters for culture\n• Speed matters for candidates",
-      tradeoff: "Bar vs. speed."
+      background: "Your offer acceptance rate has dropped from 80% to 50% over six months. Candidates are citing your six-round interview process as 'too intense' when they decline. Competition for talent is fierce.",
+      considerations: "• A rigorous process maintains quality bar but loses candidates\n• Streamlining improves acceptance rates but risks bad hires\n• Speed matters to candidates evaluating multiple offers",
+      tradeoff: "Hiring bar vs. candidate speed."
     },
     triggers: {
       minTurn: 10,
@@ -1515,9 +1515,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "VP Product wants to create a formal customer advisory board. Time investment vs insight value.",
     urgency: 4,
     details: {
-      background: "VP Product wants formal customer advisory board. Time investment vs insight value.",
-      considerations: "• Customer-driven roadmaps can be powerful\n• Or lead to feature bloat\n• Customers know problems, not solutions\n• Managing expectations is work\n• Direct feedback channels are valuable",
-      tradeoff: "Input vs. bloat."
+      background: "Your VP Product wants to formalize a customer advisory board with quarterly meetings and direct input into roadmap planning. It would provide valuable insights but also requires significant time investment and expectation management.",
+      considerations: "• Customer-driven roadmaps can be powerful when done right\n• But customers know their problems, not necessarily the solutions\n• Managing expectations and feedback takes significant work",
+      tradeoff: "Customer input vs. feature bloat."
     },
     triggers: {
       minTurn: 12,
@@ -1542,9 +1542,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Marketing wants complete rebrand. Current brand feels dated but has recognition.",
     urgency: 4,
     details: {
-      background: "5-year-old brand feels dated. Marketing wants complete rebrand. Expensive and risky.",
-      considerations: "• Brand perception matters\n• Good brands evolve naturally\n• Bad rebrands destroy equity\n• Timing is everything\n• Confusion is temporary, identity is permanent",
-      tradeoff: "Fresh vs. familiar."
+      background: "Your brand is five years old and marketing believes it feels dated. They're proposing a complete rebrand—new logo, new colors, new messaging. It's a $300K investment and carries real risk of confusing the market.",
+      considerations: "• Brand perception drives trust and recognition\n• Good rebrands refresh, bad ones destroy existing equity\n• Short-term confusion is real but identity is permanent",
+      tradeoff: "Fresh identity vs. familiar recognition."
     },
     triggers: {
       minTurn: 15,
@@ -1571,9 +1571,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Investors pushing for profitability timeline. Growth vs margins debate intensifies.",
     urgency: 3,
     details: {
-      background: "Investors pushing profitability timeline. Growth-at-all-costs era ending. Cuts required.",
-      considerations: "• Profitability proves business model\n• But premature optimization stunts growth\n• Cuts demoralize team\n• Board patience has limits\n• Efficient growth is new mantra",
-      tradeoff: "Cut vs. invest."
+      background: "The macro environment has shifted. Your board wants a clear path to profitability within 18 months. Growth-at-all-costs is out; efficient growth is the new mantra. This will require cuts.",
+      considerations: "• Profitability proves your business model works\n• But premature cost-cutting can stunt growth momentum\n• Board patience has clear limits now",
+      tradeoff: "Aggressive cuts vs. continued investment."
     },
     triggers: {
       minTurn: 25,
@@ -1598,9 +1598,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Your CFO is leaving for a CEO role. Need to replace a key executive quickly.",
     urgency: 2,
     details: {
-      background: "CFO leaving for CEO role elsewhere. Key executive departure. Promote or recruit?",
-      considerations: "• Executive departures create uncertainty\n• External search takes 6 months\n• Internal promotion is faster but risky\n• Institutional knowledge leaving\n• Fresh perspective has value",
-      tradeoff: "Speed vs. experience."
+      background: "Your CFO just accepted a CEO role at another startup. She's leaving in six weeks. You have a strong VP Finance who could be promoted, or you could conduct an external search that will take months.",
+      considerations: "• Executive departures create uncertainty across the org\n• Internal promotion is fast and shows career growth but risky\n• External searches take 4-6 months but bring fresh perspective",
+      tradeoff: "Quick promotion vs. experienced external hire."
     },
     triggers: {
       minTurn: 20,
@@ -1625,9 +1625,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Investor pushing for board shake-up and strategic changes. Fight or accommodate?",
     urgency: 2,
     details: {
-      background: "Activist investor pushing for board shake-up. Publicly demanding changes. Fight or fold?",
-      considerations: "• Activists are distracting\n• But sometimes right about changes\n• Fighting is expensive\n• Accommodating costs control\n• Other investors watching",
-      tradeoff: "Fight vs. compromise."
+      background: "A minority investor has gone activist, publicly demanding a board shake-up and strategic changes. They've sent a letter to all shareholders. Fighting will be expensive and distracting; accommodating costs you control.",
+      considerations: "• Activist investors are massively distracting to operations\n• But they're sometimes right about needed changes\n• How you respond signals strength or weakness to other investors",
+      tradeoff: "Public fight vs. negotiated compromise."
     },
     triggers: {
       minTurn: 25,
@@ -1653,9 +1653,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Economy entering recession. Customers cutting budgets. Survival mode or investment mode?",
     urgency: 2,
     details: {
-      background: "Economy entering recession. Budgets freezing. Survival mode or investment mode?",
-      considerations: "• Recessions kill weak companies\n• But create opportunities for strong ones\n• Conservative preserves capital\n• Aggressive gains share while others retreat\n• Downturn timing uncertain",
-      tradeoff: "Preserve vs. attack."
+      background: "The economy is entering a recession. Customer budgets are freezing, and three deals just got pushed to next quarter. Your CFO is recommending defense; your sales VP says this is the time to gain share.",
+      considerations: "• Recessions kill weak companies but create opportunities for strong ones\n• Conservative approach preserves cash and extends runway\n• Aggressive investing can capture share while competitors retreat",
+      tradeoff: "Capital preservation vs. market offensive."
     },
     triggers: {
       minTurn: 20,
@@ -1679,9 +1679,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Non-practicing entity suing for patent infringement. Settle or fight?",
     urgency: 2,
     details: {
-      background: "Patent troll lawsuit. Vague claims. Settle quickly or fight in court?",
-      considerations: "• Trolls prey on busy companies\n• Settling encourages more suits\n• Fighting is expensive and uncertain\n• Sets precedent either way\n• Distraction costs hard to measure",
-      tradeoff: "Pay vs. fight."
+      background: "A non-practicing entity is suing you for patent infringement with vague claims about 'cloud-based data processing.' Legal says it's a shakedown but fighting could cost more than settling.",
+      considerations: "• Patent trolls prey on busy companies hoping for quick settlements\n• Settling encourages more lawsuits; fighting is expensive and uncertain\n• Either choice sets a precedent",
+      tradeoff: "Settlement cost vs. litigation expense."
     },
     triggers: {
       minTurn: 15,
@@ -1706,9 +1706,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Employee filed complaint about workplace culture. PR crisis brewing.",
     urgency: 1,
     details: {
-      background: "Employee complaint about culture. PR crisis brewing. Investigate or defend?",
-      considerations: "• Response defines culture going forward\n• Defensive responses often backfire\n• But so does admitting problems\n• Team watching how you handle this\n• Legal and ethical imperatives conflict",
-      tradeoff: "Truth vs. defense."
+      background: "An employee filed a formal complaint about workplace culture issues. It's starting to leak internally, and your PR team is worried about it going public. The whole team is watching how you respond.",
+      considerations: "• Your response will define the culture going forward\n• Defensive postures often backfire but admitting problems risks liability\n• Legal and ethical imperatives may conflict here",
+      tradeoff: "Transparent investigation vs. quiet resolution."
     },
     triggers: {
       minTurn: 15,
@@ -1733,9 +1733,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Your second-largest customer just filed for bankruptcy. $500K receivable at risk.",
     urgency: 1,
     details: {
-      background: "Major customer bankrupt. 15% of revenue at risk. Outstanding invoices unpaid.",
-      considerations: "• Customer concentration risk realized\n• Aggressive collection uncertain\n• Legal fees mount quickly\n• May recover partial or nothing\n• Diversification needed urgently",
-      tradeoff: "Chase vs. move on."
+      background: "Your second-largest customer—representing 15% of ARR—just filed for Chapter 11 bankruptcy. You have $500K in outstanding invoices and legal says recovery is uncertain.",
+      considerations: "• Customer concentration risk has materialized\n• Aggressive collection through bankruptcy court is slow and expensive\n• You might recover partial payment or nothing at all",
+      tradeoff: "Aggressive pursuit vs. writing off."
     },
     triggers: {
       minTurn: 15,
@@ -1759,9 +1759,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "New technology threatens to make your approach obsolete. Adapt or double down?",
     urgency: 2,
     details: {
-      background: "New technology threatening your approach. Could be overhyped or game-changing.",
-      considerations: "• Disruptions are overhyped until they're not\n• Early adoption can leapfrog competition\n• Late movers get stranded\n• Customer base might not care yet\n• Pivot costs are massive",
-      tradeoff: "Adapt vs. optimize."
+      background: "A new technology stack is gaining traction in your space. It could make your current approach look outdated, or it could be another overhyped trend. Customers are starting to ask about it.",
+      considerations: "• Technology disruptions are overhyped until suddenly they're not\n• Early adoption can leapfrog competition but is expensive\n• Late movers often get left behind permanently",
+      tradeoff: "Adapting early vs. optimizing current approach."
     },
     triggers: {
       minTurn: 20,
@@ -1788,9 +1788,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "You're exhausted. Doctor recommends stepping back. Company needs you but so does your health.",
     urgency: 2,
     details: {
-      background: "Exhausted. Doctor says step back. Health warning signs mounting. Company needs you.",
-      considerations: "• CEO burnout kills companies\n• Self-care enables long-term leadership\n• Stepping back feels like failure\n• But continuing risks everything\n• Timing of absence matters",
-      tradeoff: "Health vs. momentum."
+      background: "You're running on fumes. Your doctor pulled you aside after your annual physical with concerns about stress markers and blood pressure. The company needs you, but your health is sending warning signals.",
+      considerations: "• CEO burnout is real and often kills companies slowly\n• Self-care enables long-term leadership effectiveness\n• Stepping back feels like abandoning the team when they need you",
+      tradeoff: "Personal health vs. company momentum."
     },
     triggers: {
       minTurn: 25,
@@ -1816,9 +1816,9 @@ export const scenarioLibrary: Scenario[] = [
     urgency: 2,
     repeatable: true,
     details: {
-      background: "Startup hustle became chronic overwork. Culture toxic. Families complaining.",
-      considerations: "• Overwork drove early success\n• Now causing attrition\n• Rest enables creativity\n• But competitors aren't resting\n• Unsustainable pace catches up",
-      tradeoff: "Push vs. rest."
+      background: "What started as startup hustle has become chronic overwork. The culture is getting toxic, and HR is fielding complaints from employees' families. People look exhausted in meetings.",
+      considerations: "• Overwork drove early success but now causes attrition\n• Rest and boundaries enable long-term creativity and sustainability\n• But competitors aren't slowing down",
+      tradeoff: "Pushing through vs. enforcing rest."
     },
     triggers: {
       minTurn: 15,
