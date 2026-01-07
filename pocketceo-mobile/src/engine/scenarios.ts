@@ -1843,9 +1843,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Going through divorce. Personal life affecting work. Team noticing. Board concerned.",
     urgency: 3,
     details: {
-      background: "Personal crisis affecting work. Team noticing distraction. Board watching.",
-      considerations: "• Personal and professional intertwined\n• Transparency builds trust\n• But boundaries matter\n• Team watching how you handle this\n• Vulnerability can strengthen or weaken",
-      tradeoff: "Share vs. shield."
+      background: "You're going through a difficult divorce. It's affecting your focus in meetings, and the team has noticed. Your board chair pulled you aside to 'check in' after you missed a key call.",
+      considerations: "• Personal and professional life are deeply intertwined for founders\n• Transparency can build trust but vulnerability has risks\n• The team is watching how you handle adversity",
+      tradeoff: "Transparency with team vs. maintaining boundaries."
     },
     triggers: {
       minTurn: 20,
@@ -1869,9 +1869,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Early employee claiming they deserve more equity. Threatening lawsuit if not resolved.",
     urgency: 2,
     details: {
-      background: "Early employee claims undocumented equity promises. Threatening lawsuit.",
-      considerations: "• Early promises often vague\n• Memory differs\n• Legal win might be cultural loss\n• Settlement sets precedent\n• Trust hard to rebuild",
-      tradeoff: "Legal vs. cultural."
+      background: "An early employee claims you promised them additional equity that was never documented. They're threatening a lawsuit. Your memory of the conversation is different, but their contributions were significant.",
+      considerations: "• Early-stage promises are often vague and poorly documented\n• A legal win might be a cultural loss with the team\n• Settlements set precedents for future disputes",
+      tradeoff: "Legal defense vs. cultural preservation."
     },
     triggers: {
       minTurn: 12,
@@ -1895,9 +1895,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "VP accused of inappropriate behavior. Multiple complaints. Need to act.",
     urgency: 1,
     details: {
-      background: "Top performer VP has multiple credible complaints. Toxic but effective.",
-      considerations: "• Toxic high performers poison culture\n• Values matter\n• But so does delivery\n• Response defines culture\n• Team watching closely",
-      tradeoff: "Values vs. performance."
+      background: "Your VP of Sales—a top performer who's delivered 40% of revenue—has three credible complaints about inappropriate behavior. HR says the claims are serious. The sales team is split on what should happen.",
+      considerations: "• Toxic high performers poison culture even when they deliver\n• Your response will permanently define company values\n• The entire team is watching how you handle this",
+      tradeoff: "Company values vs. short-term performance."
     },
     triggers: {
       minTurn: 10,
@@ -1924,9 +1924,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Tech giant offers $500M to acquire your company. Life-changing exit or continue building?",
     urgency: 4,
     details: {
-      background: "Tech giant offers $500M acquisition. Life-changing money. Dream exit or premature?",
-      considerations: "• Most founders' dream exit\n• Money is life-changing\n• But mission isn't complete\n• Team fate uncertain\n• Journey could continue",
-      tradeoff: "Exit vs. build."
+      background: "A tech giant has offered $500M to acquire your company. The money would be life-changing for you and the team. But you started this to build something lasting, and the mission isn't complete.",
+      considerations: "• This is most founders' dream exit scenario\n• The money is genuinely life-changing for everyone\n• But the mission isn't finished and integration often fails",
+      tradeoff: "Life-changing exit vs. continuing the mission."
     },
     triggers: {
       minTurn: 25,
@@ -1953,9 +1953,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Investment bankers say the IPO window is open. Public or stay private?",
     urgency: 4,
     details: {
-      background: "IPO window open. Metrics strong. Public or stay private longer?",
-      considerations: "• Going public is milestone\n• But scrutiny is intense\n• Capital and credibility valuable\n• New challenges emerge\n• Timing windows close fast",
-      tradeoff: "Public vs. private."
+      background: "Investment bankers are calling—the IPO window is wide open and your metrics are strong. Going public would bring massive capital and credibility, but also quarterly earnings pressure and intense scrutiny.",
+      considerations: "• IPO is a major milestone bringing capital and legitimacy\n• But public markets demand quarterly performance and transparency\n• Market windows can close suddenly and unpredictably",
+      tradeoff: "Public markets vs. private flexibility."
     },
     triggers: {
       minTurn: 35,
@@ -1982,9 +1982,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Competitor proposes merger of equals. Combined company would dominate the market.",
     urgency: 4,
     details: {
-      background: "Competitor proposes merger. Combined 60% market share. Market dominance.",
-      considerations: "• Mergers of equals rarely equal\n• Combined scale is powerful\n• But execution risk is high\n• Culture clashes common\n• Someone usually loses control",
-      tradeoff: "Merge vs. compete."
+      background: "Your main competitor has proposed a 'merger of equals.' Combined, you'd control 60% of the market. The scale would be powerful, but mergers-of-equals are notoriously difficult and someone usually ends up subordinate.",
+      considerations: "• Mergers of equals rarely stay equal for long\n• Combined scale creates market dominance but execution risk is high\n• Culture clashes are almost guaranteed in mergers",
+      tradeoff: "Market dominance vs. independent competition."
     },
     triggers: {
       minTurn: 30,
@@ -2011,9 +2011,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "You've built something great. Maybe it's time to let someone else lead while you enjoy the fruits.",
     urgency: 5,
     details: {
-      background: "Years of building complete. Wealth secured. Time to step down or keep going?",
-      considerations: "• Knowing when to stop is wisdom\n• Fresh leadership might elevate further\n• Or might change everything\n• Letting go is hard\n• Family wants time",
-      tradeoff: "Retire vs. continue."
+      background: "You've been at this for years. The company is thriving, your wealth is secured, and your family keeps asking when you'll slow down. A strong executive team could run things without you.",
+      considerations: "• Knowing when to step aside is a form of wisdom\n• Fresh leadership might take the company even further\n• But letting go of your creation is incredibly difficult",
+      tradeoff: "Retirement and family vs. continuing to build."
     },
     triggers: {
       minTurn: 50,
@@ -2040,9 +2040,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Things aren't going well. Big company offers to acqui-hire the team. Graceful exit or fight on?",
     urgency: 2,
     details: {
-      background: "Business struggling. Big tech wants team, not product. Graceful exit or fight on?",
-      considerations: "• Acqui-hires save teams, kill products\n• Might be best outcome possible\n• Or giving up too early\n• Pride vs pragmatism\n• Mission worth fighting for?",
-      tradeoff: "Exit vs. fight."
+      background: "The business isn't working. A major tech company has offered to acquire the team—not the product. Your engineers would get great jobs; the product would be shut down. It's a soft landing.",
+      considerations: "• Acqui-hires save teams but kill products and dreams\n• This might be the best outcome available given the circumstances\n• But it might also be giving up right before a breakthrough",
+      tradeoff: "Graceful exit vs. fighting on."
     },
     triggers: {
       minTurn: 15,
