@@ -23,28 +23,56 @@ export const MILESTONE_DEFINITIONS: MilestoneDefinition[] = [
     title: 'First Quarter',
     description: 'Survived 10 turns as CEO',
     category: 'survival',
-    check: (gs) => gs.turn >= 10,
+    check: (gs) => {
+      // Only count turns AFTER industry selection (exclude onboarding cards)
+      if (!gs.industrySelection) return false;
+      
+      // Count how many non-onboarding scenarios were played
+      const postOnboardingTurns = gs.scenarioHistory.filter(
+        h => !h.scenarioId.startsWith('onboarding_')
+      ).length;
+      
+      return postOnboardingTurns >= 10;
+    },
   },
   {
     id: 'survived_25',
     title: 'Seasoned Leader',
     description: 'Survived 25 turns as CEO',
     category: 'survival',
-    check: (gs) => gs.turn >= 25,
+    check: (gs) => {
+      if (!gs.industrySelection) return false;
+      const postOnboardingTurns = gs.scenarioHistory.filter(
+        h => !h.scenarioId.startsWith('onboarding_')
+      ).length;
+      return postOnboardingTurns >= 25;
+    },
   },
   {
     id: 'survived_50',
     title: 'Veteran CEO',
     description: 'Survived 50 turns as CEO',
     category: 'survival',
-    check: (gs) => gs.turn >= 50,
+    check: (gs) => {
+      if (!gs.industrySelection) return false;
+      const postOnboardingTurns = gs.scenarioHistory.filter(
+        h => !h.scenarioId.startsWith('onboarding_')
+      ).length;
+      return postOnboardingTurns >= 50;
+    },
   },
   {
     id: 'survived_100',
     title: 'Industry Legend',
     description: 'Survived 100 turns as CEO',
     category: 'survival',
-    check: (gs) => gs.turn >= 100,
+    check: (gs) => {
+      if (!gs.industrySelection) return false;
+      const postOnboardingTurns = gs.scenarioHistory.filter(
+        h => !h.scenarioId.startsWith('onboarding_')
+      ).length;
+      return postOnboardingTurns >= 100;
+    },
   },
 
   // === FUNDING MILESTONES ===

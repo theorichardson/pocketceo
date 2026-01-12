@@ -55,7 +55,7 @@ export const onboardingScenarios: Scenario[] = [
     optionA: {
       text: 'Who are you again?',
       effects: { cash: 0, valuation: 0, morale: 0, market: 0, innovation: 0 },
-      outcome: "You make a quizzical look.",
+      outcome: "You make a quizzical expression.",
       createsCommitment: 'onboarding_intro_step1_complete',
     },
     optionB: {
@@ -98,7 +98,7 @@ export const onboardingScenarios: Scenario[] = [
   {
     id: 'onboarding_step1_industry',
     title: 'Getting Started',
-    description: "You see, I applied to so many jobs I lost track...\n\nAre we a tech company or do we sell physical products?",
+    description: "You see, I applied to so many jobs that I forget which one this is...\n\nAre we a tech company or do we sell physical products?",
     urgency: 99,
     isOnboardingScenario: true,
     characterId: 'assistant_onboarding',
@@ -126,7 +126,7 @@ export const onboardingScenarios: Scenario[] = [
   {
     id: 'onboarding_step2a_tech_type',
     title: 'Tech Company Type',
-    description: "Ah yes!\n\nRemind me, are we a software company, or a media company?",
+    description: "Remind me, are we a software company, or a media company?",
     urgency: 99,
     isOnboardingScenario: true,
     characterId: 'assistant_onboarding',
@@ -196,7 +196,7 @@ export const onboardingScenarios: Scenario[] = [
       createsCommitment: 'onboarding_product_dating_app_elderly',
     },
     optionB: {
-      text: 'Instagram for pet photos only',
+      text: 'Instagram for pet photos',
       effects: { cash: 0, valuation: 0, morale: 0, market: 0, innovation: 0 },
       outcome: "Instagram for pet photos! Of course!",
       createsCommitment: 'onboarding_product_instagram_pets',
@@ -288,7 +288,7 @@ export const onboardingScenarios: Scenario[] = [
   {
     id: 'onboarding_final_tech_dating',
     title: 'Ready to Start?',
-    description: "I remember!\n\nWe're a software company making a dating app for the elderly. Ready to get started?",
+    description: "I remember!\n\nWe're a software company making a dating app for the elderly.",
     urgency: 99,
     isOnboardingScenario: true,
     characterId: 'assistant_onboarding',
@@ -298,9 +298,9 @@ export const onboardingScenarios: Scenario[] = [
       followsDecision: { scenarioId: 'onboarding_product_tech', choice: 'A' },
     },
     optionA: {
-      text: "Yes, let's go",
+      text: "You got it!",
       effects: { cash: 0, valuation: 0, morale: 0, market: 0, innovation: 0 },
-      outcome: "Great! Let's build something amazing.",
+      outcome: "That's it!",
       createsCommitment: 'onboarding_confirmed',
     },
     optionB: {
@@ -315,7 +315,7 @@ export const onboardingScenarios: Scenario[] = [
   {
     id: 'onboarding_final_tech_pets',
     title: 'Ready to Start?',
-    description: "I remember!\n\nWe're a software company making Instagram for pet photos only. Ready to get started?",
+    description: "I remember!\n\nWe're a software company making Instagram for pet photos.",
     urgency: 99,
     isOnboardingScenario: true,
     characterId: 'assistant_onboarding',
@@ -325,9 +325,9 @@ export const onboardingScenarios: Scenario[] = [
       followsDecision: { scenarioId: 'onboarding_product_tech', choice: 'B' },
     },
     optionA: {
-      text: "Yes, let's go",
+      text: "You got it!",
       effects: { cash: 0, valuation: 0, morale: 0, market: 0, innovation: 0 },
-      outcome: "Great! Let's build something amazing.",
+      outcome: "That's it!",
       createsCommitment: 'onboarding_confirmed',
     },
     optionB: {
@@ -342,7 +342,7 @@ export const onboardingScenarios: Scenario[] = [
   {
     id: 'onboarding_final_media_fish',
     title: 'Ready to Start?',
-    description: "I remember!\n\nWe're a media company making documentaries about fish. Ready to get started?",
+    description: "I remember!\n\nWe're a media company making documentaries about fish.",
     urgency: 99,
     isOnboardingScenario: true,
     characterId: 'assistant_onboarding',
@@ -352,9 +352,9 @@ export const onboardingScenarios: Scenario[] = [
       followsDecision: { scenarioId: 'onboarding_product_media', choice: 'A' },
     },
     optionA: {
-      text: "Yes, let's go",
+      text: "You got it!",
       effects: { cash: 0, valuation: 0, morale: 0, market: 0, innovation: 0 },
-      outcome: "Great! Let's build something amazing.",
+      outcome: "That's it!",
       createsCommitment: 'onboarding_confirmed',
     },
     optionB: {
@@ -369,7 +369,7 @@ export const onboardingScenarios: Scenario[] = [
   {
     id: 'onboarding_final_media_pets',
     title: 'Ready to Start?',
-    description: "I remember!\n\nWe're a media company making a streaming service for pets. Ready to get started?",
+    description: "I remember!\n\nWe're a media company making a streaming service for pets.",
     urgency: 99,
     isOnboardingScenario: true,
     characterId: 'assistant_onboarding',
@@ -379,9 +379,9 @@ export const onboardingScenarios: Scenario[] = [
       followsDecision: { scenarioId: 'onboarding_product_media', choice: 'B' },
     },
     optionA: {
-      text: "Yes, let's go",
+      text: "You got it!",
       effects: { cash: 0, valuation: 0, morale: 0, market: 0, innovation: 0 },
-      outcome: "Great! Let's build something amazing.",
+      outcome: "That's it!",
       createsCommitment: 'onboarding_confirmed',
     },
     optionB: {
@@ -396,7 +396,7 @@ export const onboardingScenarios: Scenario[] = [
   {
     id: 'onboarding_final_ecommerce_mushroom',
     title: 'Ready to Start?',
-    description: "I remember!\n\nWe're an e-commerce brand selling mushroom-based energy drinks. Ready to get started?",
+    description: "I remember!\n\nWe're an e-commerce brand selling mushroom-based energy drinks.",
     urgency: 99,
     isOnboardingScenario: true,
     characterId: 'assistant_onboarding',
@@ -406,9 +406,9 @@ export const onboardingScenarios: Scenario[] = [
       followsDecision: { scenarioId: 'onboarding_product_ecommerce', choice: 'A' },
     },
     optionA: {
-      text: "Yes, let's go",
+      text: "You got it!",
       effects: { cash: 0, valuation: 0, morale: 0, market: 0, innovation: 0 },
-      outcome: "Great! Let's build something amazing.",
+      outcome: "That's it!",
       createsCommitment: 'onboarding_confirmed',
     },
     optionB: {
@@ -423,7 +423,7 @@ export const onboardingScenarios: Scenario[] = [
   {
     id: 'onboarding_final_ecommerce_bee',
     title: 'Ready to Start?',
-    description: "I remember!\n\nWe're an e-commerce brand selling bee venom foot cream. Ready to get started?",
+    description: "I remember!\n\nWe're an e-commerce brand selling bee venom foot cream.",
     urgency: 99,
     isOnboardingScenario: true,
     characterId: 'assistant_onboarding',
@@ -433,9 +433,9 @@ export const onboardingScenarios: Scenario[] = [
       followsDecision: { scenarioId: 'onboarding_product_ecommerce', choice: 'B' },
     },
     optionA: {
-      text: "Yes, let's go",
+      text: "You got it!",
       effects: { cash: 0, valuation: 0, morale: 0, market: 0, innovation: 0 },
-      outcome: "Great! Let's build something amazing.",
+      outcome: "That's it!",
       createsCommitment: 'onboarding_confirmed',
     },
     optionB: {
@@ -450,7 +450,7 @@ export const onboardingScenarios: Scenario[] = [
   {
     id: 'onboarding_final_manufacturing_toilet',
     title: 'Ready to Start?',
-    description: "I remember!\n\nWe're a manufacturing company making smart toilet seats. Ready to get started?",
+    description: "I remember!\n\nWe're a manufacturing company making smart toilet seats.",
     urgency: 99,
     isOnboardingScenario: true,
     characterId: 'assistant_onboarding',
@@ -460,9 +460,9 @@ export const onboardingScenarios: Scenario[] = [
       followsDecision: { scenarioId: 'onboarding_product_manufacturing', choice: 'A' },
     },
     optionA: {
-      text: "Yes, let's go",
+      text: "!",
       effects: { cash: 0, valuation: 0, morale: 0, market: 0, innovation: 0 },
-      outcome: "Great! Let's build something amazing.",
+      outcome: "That's it!",
       createsCommitment: 'onboarding_confirmed',
     },
     optionB: {
@@ -477,7 +477,7 @@ export const onboardingScenarios: Scenario[] = [
   {
     id: 'onboarding_final_manufacturing_gloves',
     title: 'Ready to Start?',
-    description: "I remember!\n\nWe're a manufacturing company making sustainable rubber gloves. Ready to get started?",
+    description: "I remember!\n\nWe're a manufacturing company making sustainable rubber gloves.",
     urgency: 99,
     isOnboardingScenario: true,
     characterId: 'assistant_onboarding',
@@ -487,9 +487,9 @@ export const onboardingScenarios: Scenario[] = [
       followsDecision: { scenarioId: 'onboarding_product_manufacturing', choice: 'B' },
     },
     optionA: {
-      text: "Yes, let's go",
+      text: "You got it!",
       effects: { cash: 0, valuation: 0, morale: 0, market: 0, innovation: 0 },
-      outcome: "Great! Let's build something amazing.",
+      outcome: "That's it!",
       createsCommitment: 'onboarding_confirmed',
     },
     optionB: {
@@ -504,7 +504,7 @@ export const onboardingScenarios: Scenario[] = [
   {
     id: 'onboarding_final_getting_started',
     title: 'Getting Started',
-    description: "I hear this place has been a bit of a mess lately.\n\nBest of luck!",
+    description: "Well, I hear this place has been a bit of a mess lately...\n\nBest of luck!",
     urgency: 99,
     isOnboardingScenario: true,
     characterId: 'assistant_onboarding',
@@ -515,13 +515,13 @@ export const onboardingScenarios: Scenario[] = [
       requiresAbsentCommitments: ['onboarding_complete'],
     },
     optionA: {
-      text: "I've got my work cut out for me",
+      text: "That's what I'm here for",
       effects: { cash: 0, valuation: 0, morale: 0, market: 0, innovation: 0 },
       outcome: "Time to roll up your sleeves and get to work!",
       createsCommitment: 'onboarding_complete',
     },
     optionB: {
-      text: 'Here goes nothing',
+      text: 'Here goes nothing...',
       effects: { cash: 0, valuation: 0, morale: 0, market: 0, innovation: 0 },
       outcome: "You take a deep breath and step into the CEO role.",
       createsCommitment: 'onboarding_complete',

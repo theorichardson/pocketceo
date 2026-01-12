@@ -1168,7 +1168,7 @@ export const scenarioLibrary: Scenario[] = [
   {
     id: "head_of_hr_hire",
     title: "Head of HR Search",
-    description: "With 50+ employees, you need HR leadership.\n\nSamuel Okonkwo is a deeply people-first leader who built culture.\n\nAngela Zhao is a performance-driven and metrics-focused leader who scaled teams to 500+.",
+    description: "With 50+ employees, you need HR leadership.\n\nSamuel Okonkwo is a deeply people-first leader who builds great culture.\n\nAngela Zhao is a performance-driven and metrics-focused leader who scaled teams to 500+.",
     urgency: 3,
     details: {
       background: "People operations needs executive leadership. Samuel prioritizes employee wellbeing and empathy. Angela prioritizes performance systems and accountability.",

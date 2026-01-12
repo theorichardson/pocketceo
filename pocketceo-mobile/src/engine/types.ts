@@ -200,6 +200,10 @@ export interface GameState {
   
   // Industry selection (new)
   industrySelection?: IndustrySelection; // Selected industry and product
+  
+  // Current UI state (for save/resume)
+  currentScenarioId?: string;          // The scenario currently being displayed
+  currentScenarioShownAt?: number;     // Timestamp when scenario was first shown (for crisis timers)
 }
 
 // ============ CHARACTER SYSTEM ============

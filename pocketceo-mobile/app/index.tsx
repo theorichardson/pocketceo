@@ -427,6 +427,14 @@ export default function GameScreen() {
           const scenario = onboardingScenarios[0]; // Always start with first onboarding scenario
           setCurrentScenario(scenario);
           setCompetitorCountdown(scenario.urgency);
+          
+          // Save initial state with first scenario
+          const stateWithScenario = {
+            ...newState,
+            currentScenarioId: scenario.id,
+            currentScenarioShownAt: Date.now(),
+          };
+          await saveGameState(stateWithScenario);
         }
       } catch (error) {
         console.error('Error initializing game:', error);
@@ -436,6 +444,14 @@ export default function GameScreen() {
         const scenario = onboardingScenarios[0]; // Always start with first onboarding scenario
         setCurrentScenario(scenario);
         setCompetitorCountdown(scenario.urgency);
+        
+        // Save initial state with first scenario
+        const stateWithScenario = {
+          ...newState,
+          currentScenarioId: scenario.id,
+          currentScenarioShownAt: Date.now(),
+        };
+        await saveGameState(stateWithScenario);
       } finally {
         setIsLoading(false);
       }
@@ -456,6 +472,7 @@ export default function GameScreen() {
         ...stateToUse,
         victory: true,
         exitType: 'legendary_ceo' as const,
+        currentScenarioId: undefined, // No next scenario
       };
       setGameState(victoryState);
       setResultText('👑 LEGENDARY CEO! You\'ve navigated every challenge and seen it all!');
@@ -480,6 +497,15 @@ export default function GameScreen() {
           setCompetitorCountdown(nextScenario.urgency);
           setIsCrisisActive(false);
           setCrisisTimeLimit(0);
+          
+          // Save state with current scenario ID
+          const stateWithScenario = {
+            ...stateToUse,
+            currentScenarioId: nextScenario.id,
+            currentScenarioShownAt: Date.now(),
+          };
+          setGameState(stateWithScenario);
+          saveGameState(stateWithScenario);
           
           // Fade out result and fade in new card
           resultOpacity.value = withTiming(0, { 
@@ -538,6 +564,15 @@ export default function GameScreen() {
           setIsCrisisActive(false);
           setCrisisTimeLimit(0);
           
+          // Save state with current scenario ID
+          const stateWithScenario = {
+            ...stateToUse,
+            currentScenarioId: commitmentBasedScenario.id,
+            currentScenarioShownAt: Date.now(),
+          };
+          setGameState(stateWithScenario);
+          saveGameState(stateWithScenario);
+          
           // Fade out result and fade in new card
           resultOpacity.value = withTiming(0, { 
             duration: 600,
@@ -577,6 +612,15 @@ export default function GameScreen() {
       setCompetitorCountdown(onboardingScenarios[0].urgency);
       setIsCrisisActive(false);
       setCrisisTimeLimit(0);
+      
+      // Save state with current scenario ID
+      const stateWithScenario = {
+        ...stateToUse,
+        currentScenarioId: onboardingScenarios[0].id,
+        currentScenarioShownAt: Date.now(),
+      };
+      setGameState(stateWithScenario);
+      saveGameState(stateWithScenario);
       
       // Fade out result and fade in new card
       resultOpacity.value = withTiming(0, { 
@@ -622,6 +666,15 @@ export default function GameScreen() {
       setIsCrisisActive(false);
       setCrisisTimeLimit(0);
     }
+    
+    // Save state with current scenario ID
+    const stateWithScenario = {
+      ...stateToUse,
+      currentScenarioId: scenario.id,
+      currentScenarioShownAt: Date.now(),
+    };
+    setGameState(stateWithScenario);
+    saveGameState(stateWithScenario);
     
     // Fade out result smoothly before transitioning to new scenario
     resultOpacity.value = withTiming(0, { 
@@ -867,8 +920,13 @@ export default function GameScreen() {
     setCardExiting(null);
     setNewMilestones([]);
     
-    // Save the new game state
-    await saveGameState(newState);
+    // Save the new game state with current scenario
+    const stateWithScenario = {
+      ...newState,
+      currentScenarioId: scenario.id,
+      currentScenarioShownAt: Date.now(),
+    };
+    await saveGameState(stateWithScenario);
   }, [translateX, translateY, rotation, frozenRotation, indicatorOpacity, expandProgress, overscrollY, hasPassedThreshold, isExpandedShared, resultOpacity, cardOpacity]);
 
   // Continue saved game from startup dialog
@@ -882,6 +940,54 @@ export default function GameScreen() {
       lastPlayedAt: Date.now(),
     };
     setGameState(updatedState);
+    
+    // ========== RESTORE SAVED SCENARIO (if available) ==========
+    // This fixes the bug where resuming shows a different scenario
+    if (updatedState.currentScenarioId) {
+      console.log(`[Resume] Restoring saved scenario: ${updatedState.currentScenarioId}`);
+      
+      // Try to find the saved scenario in all scenario pools
+      let savedScenario: Scenario | undefined;
+      
+      if (!updatedState.industrySelection) {
+        // Check onboarding scenarios
+        savedScenario = onboardingScenarios.find(s => s.id === updatedState.currentScenarioId);
+      } else {
+        // Check all regular scenarios (including character scenarios and event cards)
+        savedScenario = allScenarios.find(s => s.id === updatedState.currentScenarioId);
+      }
+      
+      if (savedScenario) {
+        setCurrentScenario(savedScenario);
+        setCompetitorCountdown(savedScenario.urgency);
+        
+        // Restore crisis timer if applicable
+        if (savedScenario.timeLimit && updatedState.currentScenarioShownAt) {
+          const elapsedMs = Date.now() - updatedState.currentScenarioShownAt;
+          const elapsedSeconds = Math.floor(elapsedMs / 1000);
+          const remainingTime = Math.max(0, savedScenario.timeLimit - elapsedSeconds);
+          
+          if (remainingTime > 0) {
+            setIsCrisisActive(true);
+            setCrisisTimeLimit(remainingTime);
+            console.log(`[Resume] Restored crisis timer: ${remainingTime}s remaining`);
+          } else {
+            // Time expired while away - treat as timeout
+            console.log(`[Resume] Crisis timer expired while away`);
+            setIsCrisisActive(false);
+            // Could trigger timeout consequences here
+          }
+        }
+        
+        saveGameState(updatedState);
+        return;
+      } else {
+        console.warn(`[Resume] Saved scenario "${updatedState.currentScenarioId}" not found, selecting new scenario`);
+        // Fall through to normal scenario selection
+      }
+    }
+    
+    // ========== NO SAVED SCENARIO - SELECT NEW ONE ==========
     
     // Check if we're in onboarding (industry selection not yet complete)
     if (!updatedState.industrySelection) {
@@ -898,7 +1004,14 @@ export default function GameScreen() {
         if (nextScenario) {
           setCurrentScenario(nextScenario);
           setCompetitorCountdown(nextScenario.urgency);
-          saveGameState(updatedState);
+          
+          // Save with current scenario ID
+          const stateWithScenario = {
+            ...updatedState,
+            currentScenarioId: nextScenario.id,
+            currentScenarioShownAt: Date.now(),
+          };
+          saveGameState(stateWithScenario);
           return;
         }
       }
@@ -919,7 +1032,14 @@ export default function GameScreen() {
       if (commitmentBasedScenario) {
         setCurrentScenario(commitmentBasedScenario);
         setCompetitorCountdown(commitmentBasedScenario.urgency);
-        saveGameState(updatedState);
+        
+        // Save with current scenario ID
+        const stateWithScenario = {
+          ...updatedState,
+          currentScenarioId: commitmentBasedScenario.id,
+          currentScenarioShownAt: Date.now(),
+        };
+        saveGameState(stateWithScenario);
         return;
       }
       
@@ -927,7 +1047,14 @@ export default function GameScreen() {
       const firstScenario = onboardingScenarios[0];
       setCurrentScenario(firstScenario);
       setCompetitorCountdown(firstScenario.urgency);
-      saveGameState(updatedState);
+      
+      // Save with current scenario ID
+      const stateWithScenario = {
+        ...updatedState,
+        currentScenarioId: firstScenario.id,
+        currentScenarioShownAt: Date.now(),
+      };
+      saveGameState(stateWithScenario);
       return;
     }
     
@@ -936,8 +1063,13 @@ export default function GameScreen() {
     setCurrentScenario(scenario);
     setCompetitorCountdown(scenario.urgency);
     
-    // Save updated session info
-    saveGameState(updatedState);
+    // Save updated session info with current scenario
+    const stateWithScenario = {
+      ...updatedState,
+      currentScenarioId: scenario.id,
+      currentScenarioShownAt: Date.now(),
+    };
+    saveGameState(stateWithScenario);
   }, [gameState]);
 
   // Start new game from startup dialog
@@ -1893,11 +2025,11 @@ export default function GameScreen() {
       {/* Header Stats Row */}
       <View style={[styles.header, isOnboarding && { opacity: 0.4 }]}>
         <View style={styles.statsRow}>
-          <StatBar icon="cash" label="Cash" value={gameState.cash} showColor={showResult} colorOpacity={resultOpacity} />
-          <StatBar icon="morale" label="Morale" value={gameState.morale} showColor={showResult} colorOpacity={resultOpacity} />
-          <StatBar icon="market" label="Market" value={gameState.market} showColor={showResult} colorOpacity={resultOpacity} />
-          <StatBar icon="valuation" label="Value" value={gameState.valuation} showColor={showResult} colorOpacity={resultOpacity} />
-          <StatBar icon="innovation" label="Innovation" value={gameState.innovation} showColor={showResult} colorOpacity={resultOpacity} onPress={openDevMenu} />
+          <StatBar icon="cash" label="Cash" value={gameState.cash} showColor={showResult && !isOnboarding} colorOpacity={resultOpacity} />
+          <StatBar icon="morale" label="Morale" value={gameState.morale} showColor={showResult && !isOnboarding} colorOpacity={resultOpacity} />
+          <StatBar icon="market" label="Market" value={gameState.market} showColor={showResult && !isOnboarding} colorOpacity={resultOpacity} />
+          <StatBar icon="valuation" label="Value" value={gameState.valuation} showColor={showResult && !isOnboarding} colorOpacity={resultOpacity} />
+          <StatBar icon="innovation" label="Innovation" value={gameState.innovation} showColor={showResult && !isOnboarding} colorOpacity={resultOpacity} onPress={openDevMenu} />
         </View>
         
         {/* Character Relationships - Hidden for now */}
@@ -2279,37 +2411,18 @@ export default function GameScreen() {
                       {/* Restart button - always visible */}
                       <TouchableOpacity 
                         style={[styles.devMenuCategoryButton, { marginTop: 8, backgroundColor: '#171717' }]}
-                        onPress={() => {
-                          // Clear industry selection and restart onboarding
-                          const resetState = {
-                            ...gameState,
-                            industrySelection: undefined,
-                            hidden: {
-                              ...gameState.hidden,
-                              commitments: new Set(
-                                Array.from(gameState.hidden.commitments).filter(c => !c.startsWith('onboarding_'))
-                              ),
-                            },
-                          };
-                          setGameState(resetState);
-                          
-                          // Load first onboarding scenario
-                          const firstOnboarding = onboardingScenarios[0];
-                          setCurrentScenario(firstOnboarding);
-                          setCompetitorCountdown(firstOnboarding.urgency);
-                          setShowResult(false);
-                          setResultText('');
-                          
-                          // Save state
-                          saveGameState(resetState);
-                          
-                          // Close dev menu
+                        onPress={async () => {
+                          // Close dev menu first
                           setShowDevMenu(false);
                           setDevMenuCategory(null);
+                          
+                          // Use the standard resetGame function for a completely fresh start
+                          // This clears all progress, milestones, and creates a new save
+                          await resetGame();
                         }}
                       >
                         <Text style={[styles.devMenuCategoryTitle, { fontSize: 14 }]}>
-                          🔄 {gameState.industrySelection ? 'Restart' : 'Start'} Industry Selection
+                          🔄 {gameState.industrySelection ? 'New Game' : 'Start'} (Reset All Progress)
                         </Text>
                       </TouchableOpacity>
                     </View>

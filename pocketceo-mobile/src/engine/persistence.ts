@@ -8,7 +8,7 @@ import type { GameState, Milestone } from './types';
 import { initializeCharacters } from './characters';
 
 const GAME_STATE_KEY = '@pocketceo_game_state';
-const SAVE_VERSION = 3; // Increment when save format changes (v3: added industrySelection)
+const SAVE_VERSION = 4; // Increment when save format changes (v4: added currentScenarioId)
 
 /**
  * Serializable version of GameState for storage
@@ -105,6 +105,15 @@ function deserializeGameState(serialized: SerializedGameState): GameState {
     baseState.industrySelection = undefined;
   }
   
+  // Ensure currentScenarioId exists (for backwards compatibility with v3 saves)
+  // If missing, will be set to undefined (resume will select new scenario)
+  if (baseState.currentScenarioId === undefined) {
+    baseState.currentScenarioId = undefined;
+  }
+  if (baseState.currentScenarioShownAt === undefined) {
+    baseState.currentScenarioShownAt = undefined;
+  }
+  
   return baseState;
 }
 
@@ -136,8 +145,9 @@ export async function loadGameState(): Promise<GameState | null> {
     
     const serialized: SerializedGameState = JSON.parse(jsonValue);
     
-    // Version check - if save format is outdated, return null to start fresh
-    if (!serialized._saveVersion || serialized._saveVersion < SAVE_VERSION) {
+    // Version check - v3 and v4 are compatible (v4 just adds optional fields)
+    // Only reject if save is v2 or older
+    if (!serialized._saveVersion || serialized._saveVersion < 3) {
       console.warn('Outdated save format detected, starting fresh');
       await clearGameState();
       return null;
