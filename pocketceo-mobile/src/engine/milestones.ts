@@ -1,5 +1,5 @@
 /**
- * Milestone system for PocketCEO
+ * Milestone system for Micro Management
  * Tracks player achievements and enables exit opportunities
  */
 

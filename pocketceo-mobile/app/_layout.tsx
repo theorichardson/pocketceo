@@ -3,22 +3,13 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import * as SplashScreen from 'expo-splash-screen';
-import {
-  useFonts,
-  RobotoMono_400Regular,
-  RobotoMono_500Medium,
-  RobotoMono_600SemiBold,
-  RobotoMono_700Bold,
-} from '@expo-google-fonts/roboto-mono';
+import { useFonts } from 'expo-font';
 
 void SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
-    RobotoMono_400Regular,
-    RobotoMono_500Medium,
-    RobotoMono_600SemiBold,
-    RobotoMono_700Bold,
+    'DepartureMono-Regular': require('../assets/fonts/DepartureMono-Regular.otf'),
   });
 
   useEffect(() => {

@@ -1,5 +1,6 @@
 import type { GameState, Scenario, PillarEffects, Milestone, ExitType } from './types';
 import { checkMilestones } from './milestones';
+import { initializeCharacters, processCharacterReactions } from './characters';
 
 /**
  * Utility function to clamp a value between min and max
@@ -59,18 +60,10 @@ export function canTrigger(scenario: Scenario, gameState: GameState): boolean {
     }
   }
   
-  // Hybrid cooldown system
+  // Permanent exclusion system: once a scenario is played, it never appears again
   const hasBeenSeen = gameState.scenarioHistory.some(h => h.scenarioId === scenario.id);
-  
-  if (scenario.repeatable) {
-    // Repeatable scenarios: use 6-turn cooldown
-    const recentlyShown = gameState.scenarioHistory
-      .slice(-6)
-      .some(h => h.scenarioId === scenario.id);
-    if (recentlyShown) return false;
-  } else {
-    // Non-repeatable scenarios: permanent exclusion
-    if (hasBeenSeen) return false;
+  if (hasBeenSeen) {
+    return false;
   }
   
   return true;
@@ -152,8 +145,12 @@ export function selectNextScenario(gameState: GameState, scenarioPool: Scenario[
   const eligible = scenarioPool.filter(s => canTrigger(s, gameState));
   
   if (eligible.length === 0) {
-    // Fallback: return first scenario if none are eligible (shouldn't happen with good scenario design)
-    console.warn('No eligible scenarios found, returning first scenario');
+    // All scenarios have been exhausted - this is actually a victory condition!
+    // Player has survived long enough to see all unique scenarios
+    console.log('All scenarios exhausted - player has seen everything!');
+    // Return a special "you won" marker by returning the first scenario
+    // The calling code should check if scenarioHistory length >= scenarioPool length
+    // and trigger a victory condition
     return scenarioPool[0];
   }
   
@@ -240,6 +237,7 @@ export function processDecision(
     pendingConsequences: [...gameState.pendingConsequences],
     narrativeSummary: [...gameState.narrativeSummary],
     milestonesAchieved: [...gameState.milestonesAchieved],
+    characters: [...gameState.characters],
     lastPlayedAt: Date.now(),
   };
   
@@ -303,31 +301,78 @@ export function processDecision(
     newState.hidden.decisionPatterns.fastDecisions++;
   }
   
-  // 6. Update narrative summary (keep last 10 turns)
+  // 6. Process character reactions if any
+  if (scenario.characterReactions) {
+    const reactions = choice === "A" 
+      ? scenario.characterReactions.optionA || []
+      : scenario.characterReactions.optionB || [];
+    
+    if (reactions.length > 0) {
+      const { updatedCharacters, narrativeFeedback, triggeredFollowUps } = 
+        processCharacterReactions(newState, reactions);
+      
+      newState.characters = updatedCharacters;
+      
+      // Add character feedback to narrative
+      if (narrativeFeedback.length > 0) {
+        narrativeFeedback.forEach(feedback => {
+          newState.narrativeSummary.push(`Character reaction: ${feedback}`);
+        });
+      }
+      
+      // Schedule follow-up scenarios
+      triggeredFollowUps.forEach(followUp => {
+        newState.pendingConsequences.push({
+          scenarioId: followUp.scenarioId,
+          appearsAtTurn: followUp.turn,
+          probability: 1.0,
+          triggeredBy: scenario.id
+        });
+      });
+    }
+  }
+  
+  // Update character interaction tracking if this was a character scenario
+  if (scenario.characterId) {
+    const charIndex = newState.characters.findIndex(c => c.id === scenario.characterId);
+    if (charIndex !== -1) {
+      newState.characters[charIndex] = {
+        ...newState.characters[charIndex],
+        lastInteractionTurn: newState.turn,
+        interactionCount: newState.characters[charIndex].interactionCount + 1,
+        decisionsImpactingThem: [
+          ...newState.characters[charIndex].decisionsImpactingThem,
+          scenario.id
+        ],
+      };
+    }
+  }
+  
+  // 7. Update narrative summary (keep last 10 turns)
   const narrativeBeat = generateNarrativeBeat(scenario, choice, option, newState.turn);
   newState.narrativeSummary.push(narrativeBeat);
   if (newState.narrativeSummary.length > 10) {
     newState.narrativeSummary = newState.narrativeSummary.slice(-10);
   }
   
-  // 7. Advance turn
+  // 8. Advance turn
   newState.turn++;
   newState.timePoints = 3; // Reset time budget
   
-  // 8. Check for exit scenario (player chose to end the game)
+  // 9. Check for exit scenario (player chose to end the game)
   if (option.endsGame && option.exitType) {
     newState.victory = true;
     newState.exitType = option.exitType;
     return newState;
   }
   
-  // 9. Check for new milestones
+  // 10. Check for new milestones
   const newMilestones = checkMilestones(newState);
   if (newMilestones.length > 0) {
     newState.milestonesAchieved = [...newState.milestonesAchieved, ...newMilestones];
   }
   
-  // 10. Check loss conditions (any pillar <= 10)
+  // 11. Check loss conditions (any pillar <= 10)
   if (newState.cash <= 10) newState.gameOver = true;
   if (newState.morale <= 10) newState.gameOver = true;
   if (newState.market <= 10) newState.gameOver = true;
@@ -387,6 +432,9 @@ export function createInitialGameState(): GameState {
     milestonesAchieved: [],
     sessionCount: 1,
     lastPlayedAt: Date.now(),
+    
+    // Character system
+    characters: initializeCharacters(0),
   };
 }
 

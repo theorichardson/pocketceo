@@ -1,17 +1,18 @@
 /**
- * Persistence layer for PocketCEO game state
+ * Persistence layer for Micro Management game state
  * Handles saving/loading game state to/from AsyncStorage
  */
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { GameState, Milestone } from './types';
+import { initializeCharacters } from './characters';
 
 const GAME_STATE_KEY = '@pocketceo_game_state';
-const SAVE_VERSION = 1; // Increment when save format changes
+const SAVE_VERSION = 2; // Increment when save format changes (v2: added narrativeContext)
 
 /**
  * Serializable version of GameState for storage
- * Sets are converted to arrays for JSON serialization
+ * Sets and Maps are converted to arrays for JSON serialization
  */
 interface SerializedGameState extends Omit<GameState, 'hidden'> {
   hidden: {
@@ -28,6 +29,16 @@ interface SerializedGameState extends Omit<GameState, 'hidden'> {
       fastDecisions: number;
       riskTolerance: "high" | "medium" | "low";
     };
+    narrativeContext: {
+      fundingPhilosophy?: 'independent' | 'vc_backed' | 'growth_aggressive';
+      productStrategy?: 'excellence' | 'growth' | 'platform' | 'multi_product';
+      cultureType?: 'people_first' | 'performance' | 'balanced';
+      growthStage?: 'early' | 'scaling' | 'mature';
+      addressedThemes: string[]; // Set converted to array
+      repeatableScenarioCounts: Array<[string, number]>; // Map converted to array of tuples
+      executiveOverrides: Array<[string, string[]]>; // Map converted to array of tuples
+      hiredRoles: string[]; // Set converted to array
+    };
   };
   _saveVersion: number;
 }
@@ -41,6 +52,13 @@ function serializeGameState(state: GameState): SerializedGameState {
     hidden: {
       ...state.hidden,
       commitments: Array.from(state.hidden.commitments),
+      narrativeContext: {
+        ...state.hidden.narrativeContext,
+        addressedThemes: Array.from(state.hidden.narrativeContext.addressedThemes),
+        repeatableScenarioCounts: Array.from(state.hidden.narrativeContext.repeatableScenarioCounts.entries()),
+        executiveOverrides: Array.from(state.hidden.narrativeContext.executiveOverrides.entries()),
+        hiredRoles: Array.from(state.hidden.narrativeContext.hiredRoles),
+      }
     },
     _saveVersion: SAVE_VERSION,
   };
@@ -50,13 +68,38 @@ function serializeGameState(state: GameState): SerializedGameState {
  * Convert serialized format back to GameState
  */
 function deserializeGameState(serialized: SerializedGameState): GameState {
-  return {
+  const baseState = {
     ...serialized,
     hidden: {
       ...serialized.hidden,
       commitments: new Set(serialized.hidden.commitments),
+      narrativeContext: serialized.hidden.narrativeContext ? {
+        ...serialized.hidden.narrativeContext,
+        addressedThemes: new Set(serialized.hidden.narrativeContext.addressedThemes || []),
+        repeatableScenarioCounts: new Map(serialized.hidden.narrativeContext.repeatableScenarioCounts || []),
+        executiveOverrides: new Map(serialized.hidden.narrativeContext.executiveOverrides || []),
+        hiredRoles: new Set(serialized.hidden.narrativeContext.hiredRoles || []),
+      } : {
+        // Default values for old saves without narrativeContext
+        addressedThemes: new Set<string>(),
+        repeatableScenarioCounts: new Map<string, number>(),
+        executiveOverrides: new Map<string, string[]>(),
+        hiredRoles: new Set<string>(),
+      }
     },
   };
+  
+  // Ensure characters array exists (for backwards compatibility with old saves)
+  if (!baseState.characters || !Array.isArray(baseState.characters)) {
+    baseState.characters = initializeCharacters(baseState.turn);
+  }
+  
+  // Ensure pendingEventCards array exists (for backwards compatibility)
+  if (!baseState.pendingEventCards || !Array.isArray(baseState.pendingEventCards)) {
+    baseState.pendingEventCards = [];
+  }
+  
+  return baseState;
 }
 
 /**

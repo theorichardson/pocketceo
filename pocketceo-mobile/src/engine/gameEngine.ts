@@ -1,5 +1,6 @@
-import type { GameState, Scenario, PillarEffects, Milestone, ExitType } from './types';
+import type { GameState, Scenario, PillarEffects, Milestone, ExitType, Character } from './types';
 import { checkMilestones } from './milestones';
+import { initializeCharacters, processCharacterReactions, CHARACTER_DEFINITIONS } from './characters';
 
 /**
  * Utility function to clamp a value between min and max
@@ -25,6 +26,7 @@ function shuffleArray<T>(array: T[]): T[] {
  */
 export function canTrigger(scenario: Scenario, gameState: GameState): boolean {
   const t = scenario.triggers;
+  const nc = gameState.hidden.narrativeContext;
   
   // Turn range check
   if (t.minTurn !== undefined && gameState.turn < t.minTurn) return false;
@@ -59,18 +61,80 @@ export function canTrigger(scenario: Scenario, gameState: GameState): boolean {
     }
   }
   
-  // Hybrid cooldown system
+  // Permanent exclusion system: once a scenario is played, it never appears again
   const hasBeenSeen = gameState.scenarioHistory.some(h => h.scenarioId === scenario.id);
+  if (hasBeenSeen && !scenario.repeatable) {
+    return false;
+  }
   
-  if (scenario.repeatable) {
-    // Repeatable scenarios: use 6-turn cooldown
-    const recentlyShown = gameState.scenarioHistory
-      .slice(-6)
-      .some(h => h.scenarioId === scenario.id);
-    if (recentlyShown) return false;
-  } else {
-    // Non-repeatable scenarios: permanent exclusion
-    if (hasBeenSeen) return false;
+  // ========== NARRATIVE CONSISTENCY CHECKS ==========
+  
+  // 1. Executive Hiring Exclusivity
+  if (scenario.id === 'vp_engineering_hire' && nc.hiredRoles.has('vp_engineering')) return false;
+  if (scenario.id === 'cfo_hire' && nc.hiredRoles.has('cfo')) return false;
+  if (scenario.id === 'vp_sales_hire' && nc.hiredRoles.has('vp_sales')) return false;
+  if (scenario.id === 'vp_marketing_hire' && nc.hiredRoles.has('vp_marketing')) return false;
+  if (scenario.id === 'head_of_hr_hire' && nc.hiredRoles.has('head_of_hr')) return false;
+  
+  // 2. Funding Philosophy Consistency
+  if (nc.fundingPhilosophy === 'independent' && scenario.id === 'desperate_vc_terms') {
+    // If player committed to independence, reduce chance but don't block entirely
+    // (handled in scoring instead)
+  }
+  
+  // 3. Product Strategy Consistency
+  if (nc.productStrategy === 'excellence' && scenario.id === 'second_product_line') {
+    // Product excellence conflicts with multi-product fragmentation
+    // Reduce probability significantly (handled in scoring)
+  }
+  
+  // 4. Theme Repetition Prevention
+  // Don't show the same thematic scenario within 5 turns unless it's marked repeatable
+  if (scenario.id.includes('burnout') && nc.addressedThemes.has('burnout')) {
+    const lastBurnout = gameState.scenarioHistory.findIndex(h => h.scenarioId.includes('burnout'));
+    if (lastBurnout >= 0 && gameState.turn - gameState.scenarioHistory[lastBurnout].turn < 5) {
+      return false;
+    }
+  }
+  if (scenario.id.includes('profitability') && nc.addressedThemes.has('profitability')) {
+    const lastProfit = gameState.scenarioHistory.findIndex(h => h.scenarioId.includes('profitability'));
+    if (lastProfit >= 0 && gameState.turn - gameState.scenarioHistory[lastProfit].turn < 8) {
+      return false;
+    }
+  }
+  
+  // 5. Repeatable Scenario Limits
+  if (scenario.repeatable && hasBeenSeen) {
+    const count = nc.repeatableScenarioCounts.get(scenario.id) || 0;
+    if (count >= 3) return false; // Max 3 times for any repeatable scenario
+    
+    // Ensure gap between repeats
+    const lastAppearance = gameState.scenarioHistory.reverse().find(h => h.scenarioId === scenario.id);
+    if (lastAppearance && gameState.turn - lastAppearance.turn < 3) {
+      return false;
+    }
+  }
+  
+  // 6. Character Relationship Context
+  if (scenario.characterId) {
+    const character = gameState.characters.find(c => c.id === scenario.characterId);
+    if (!character || !character.isActive) return false;
+    
+    // Don't show character scenarios if relationship is extremely damaged AND
+    // the scenario doesn't acknowledge the relationship state
+    // (This should be handled by having variant scenarios, but for now we just reduce probability)
+  }
+  
+  // 7. Executive Override Tracking
+  // If we've overridden an exec's decision multiple times, don't celebrate their approach
+  if (scenario.id.includes('_smooth_') || scenario.id.includes('_excellence') || scenario.id.includes('_gains')) {
+    // These are "success" consequence scenarios
+    const relatedExec = scenario.id.split('_')[0]; // e.g., 'michelle', 'jake', 'robert'
+    const overrides = nc.executiveOverrides.get(relatedExec) || [];
+    if (overrides.length >= 2) {
+      // If we've overridden them 2+ times, don't show success scenarios
+      return false;
+    }
   }
   
   return true;
@@ -81,6 +145,7 @@ export function canTrigger(scenario: Scenario, gameState: GameState): boolean {
  */
 export function calculateScenarioScore(scenario: Scenario, gameState: GameState): number {
   let score = scenario.triggers.probability || 1.0;
+  const nc = gameState.hidden.narrativeContext;
   
   // Graduated scoring: scenarios addressing pillar issues get boosted based on severity
   const pillars: (keyof PillarEffects)[] = ['cash', 'valuation', 'morale', 'market', 'innovation'];
@@ -125,6 +190,56 @@ export function calculateScenarioScore(scenario: Scenario, gameState: GameState)
     if (scenario.urgency <= 2) score *= 1.5;
   }
   
+  // ========== NARRATIVE CONSISTENCY ADJUSTMENTS ==========
+  
+  // 1. Product Strategy Alignment
+  if (nc.productStrategy === 'excellence' && scenario.id === 'second_product_line') {
+    score *= 0.3; // Heavily reduce but don't eliminate
+  }
+  if (nc.productStrategy === 'multi_product' && scenario.id.includes('focus')) {
+    score *= 0.5; // Reduce scenarios about focus if already multi-product
+  }
+  
+  // 2. Funding Philosophy Alignment
+  if (nc.fundingPhilosophy === 'independent' && scenario.id === 'desperate_vc_terms') {
+    score *= 0.4; // This creates narrative whiplash, reduce heavily
+  }
+  if (nc.fundingPhilosophy === 'vc_backed' && scenario.id.includes('bootstrap')) {
+    score *= 0.2; // Already VC backed, bootstrap scenarios don't fit
+  }
+  
+  // 3. Escalating Severity for Repeatable Scenarios
+  if (scenario.repeatable) {
+    const count = nc.repeatableScenarioCounts.get(scenario.id) || 0;
+    if (count === 1) score *= 1.3; // Second time is worse
+    if (count === 2) score *= 1.6; // Third time is critical
+  }
+  
+  // 4. Character Relationship Context
+  if (scenario.characterId) {
+    const character = gameState.characters.find(c => c.id === scenario.characterId);
+    if (character) {
+      // Reduce probability if relationship is very damaged
+      if (character.relationship < -20) {
+        score *= 0.5;
+      } else if (character.relationship > 30) {
+        score *= 1.2; // Boost positive relationship scenarios
+      }
+    }
+  }
+  
+  // 5. Growth Stage Alignment
+  if (nc.growthStage === 'mature' && scenario.id.includes('initial_') || scenario.id.includes('first_')) {
+    score *= 0.1; // Early-stage scenarios don't fit late-stage companies
+  }
+  
+  // 6. Remote/Office Consistency
+  if (gameState.hidden.commitments.has('remote_first')) {
+    if (scenario.id === 'office_expansion') {
+      score *= 0.3; // Still possible (satellite offices) but reduced
+    }
+  }
+  
   return score;
 }
 
@@ -152,8 +267,12 @@ export function selectNextScenario(gameState: GameState, scenarioPool: Scenario[
   const eligible = scenarioPool.filter(s => canTrigger(s, gameState));
   
   if (eligible.length === 0) {
-    // Fallback: return first scenario if none are eligible (shouldn't happen with good scenario design)
-    console.warn('No eligible scenarios found, returning first scenario');
+    // All scenarios have been exhausted - this is actually a victory condition!
+    // Player has survived long enough to see all unique scenarios
+    console.log('All scenarios exhausted - player has seen everything!');
+    // Return a special "you won" marker by returning the first scenario
+    // The calling code should check if scenarioHistory length >= scenarioPool length
+    // and trigger a victory condition
     return scenarioPool[0];
   }
   
@@ -233,13 +352,21 @@ export function processDecision(
       ...gameState.hidden,
       momentum: { ...gameState.hidden.momentum },
       commitments: new Set(gameState.hidden.commitments),
-      decisionPatterns: { ...gameState.hidden.decisionPatterns }
+      decisionPatterns: { ...gameState.hidden.decisionPatterns },
+      narrativeContext: {
+        ...gameState.hidden.narrativeContext,
+        addressedThemes: new Set(gameState.hidden.narrativeContext.addressedThemes),
+        repeatableScenarioCounts: new Map(gameState.hidden.narrativeContext.repeatableScenarioCounts),
+        executiveOverrides: new Map(gameState.hidden.narrativeContext.executiveOverrides),
+        hiredRoles: new Set(gameState.hidden.narrativeContext.hiredRoles),
+      }
     },
     scenarioHistory: [...gameState.scenarioHistory],
     decisionHistory: [...gameState.decisionHistory],
     pendingConsequences: [...gameState.pendingConsequences],
     narrativeSummary: [...gameState.narrativeSummary],
     milestonesAchieved: [...gameState.milestonesAchieved],
+    characters: [...gameState.characters],
     lastPlayedAt: Date.now(),
   };
   
@@ -273,6 +400,41 @@ export function processDecision(
     newState.hidden.commitments.add(option.createsCommitment);
   }
   
+  // 3a. Handle hiring decisions - add character to active roster
+  if (option.hiresCharacter) {
+    const characterDef = CHARACTER_DEFINITIONS.find(c => c.id === option.hiresCharacter);
+    
+    if (characterDef) {
+      // Check if character is already hired (shouldn't happen but safety check)
+      const alreadyHired = newState.characters.some(c => c.id === characterDef.id);
+      
+      if (!alreadyHired) {
+        // Create the hired character with neutral starting relationship
+        const hiredCharacter: Character = {
+          ...characterDef,
+          relationship: 50, // Start at neutral
+          emotion: 'neutral',
+          isActive: true,
+          turnHired: newState.turn,
+          lastInteractionTurn: newState.turn,
+          interactionCount: 0,
+          decisionsImpactingThem: [scenario.id],
+        };
+        
+        newState.characters.push(hiredCharacter);
+        
+        // Add narrative beat about the hire
+        newState.narrativeSummary.push(
+          `Turn ${newState.turn}: Hired ${hiredCharacter.name} as ${hiredCharacter.role.replace('_', ' ')}`
+        );
+        
+        console.log(`[Hiring] Added ${hiredCharacter.name} (${hiredCharacter.id}) to active characters`);
+      }
+    } else {
+      console.warn(`[Hiring] Character definition not found for: ${option.hiresCharacter}`);
+    }
+  }
+  
   // 4. Queue consequence scenarios
   if (option.consequences) {
     newState.pendingConsequences.push({
@@ -303,31 +465,168 @@ export function processDecision(
     newState.hidden.decisionPatterns.fastDecisions++;
   }
   
-  // 6. Update narrative summary (keep last 10 turns)
+  // 6. Process character reactions if any
+  if (scenario.characterReactions) {
+    const reactions = choice === "A" 
+      ? scenario.characterReactions.optionA || []
+      : scenario.characterReactions.optionB || [];
+    
+    if (reactions.length > 0) {
+      const { updatedCharacters, narrativeFeedback, triggeredFollowUps } = 
+        processCharacterReactions(newState, reactions);
+      
+      newState.characters = updatedCharacters;
+      
+      // Add character feedback to narrative
+      if (narrativeFeedback.length > 0) {
+        narrativeFeedback.forEach(feedback => {
+          newState.narrativeSummary.push(`Character reaction: ${feedback}`);
+        });
+      }
+      
+      // Schedule follow-up scenarios
+      triggeredFollowUps.forEach(followUp => {
+        newState.pendingConsequences.push({
+          scenarioId: followUp.scenarioId,
+          appearsAtTurn: followUp.turn,
+          probability: 1.0,
+          triggeredBy: scenario.id
+        });
+      });
+    }
+  }
+  
+  // Update character interaction tracking if this was a character scenario
+  if (scenario.characterId) {
+    const charIndex = newState.characters.findIndex(c => c.id === scenario.characterId);
+    if (charIndex !== -1) {
+      newState.characters[charIndex] = {
+        ...newState.characters[charIndex],
+        lastInteractionTurn: newState.turn,
+        interactionCount: newState.characters[charIndex].interactionCount + 1,
+        decisionsImpactingThem: [
+          ...newState.characters[charIndex].decisionsImpactingThem,
+          scenario.id
+        ],
+      };
+    }
+  }
+  
+  // 6b. Update Narrative Context Tracking
+  const nc = newState.hidden.narrativeContext;
+  
+  // Track funding philosophy
+  if (scenario.id === 'vc_funding_initial') {
+    nc.fundingPhilosophy = choice === 'A' ? 'vc_backed' : 'independent';
+  } else if (scenario.id === 'desperate_vc_terms' && choice === 'A') {
+    nc.fundingPhilosophy = 'growth_aggressive';
+  }
+  
+  // Track product strategy
+  if (scenario.id === 'initial_strategy') {
+    nc.productStrategy = choice === 'A' ? 'excellence' : 'growth';
+  } else if (scenario.id === 'platform_or_product' && choice === 'A') {
+    nc.productStrategy = 'platform';
+  } else if (scenario.id === 'second_product_line' && choice === 'A') {
+    nc.productStrategy = 'multi_product';
+  }
+  
+  // Track culture type
+  if (scenario.id === 'head_of_hr_hire') {
+    nc.cultureType = choice === 'A' ? 'people_first' : 'performance';
+  } else if (scenario.id === 'samuel_culture_boost' || scenario.id === 'samuel_underperformance_issue') {
+    nc.cultureType = 'people_first';
+  } else if (scenario.id === 'angela_performance_gains' || scenario.id === 'angela_culture_concerns') {
+    nc.cultureType = 'performance';
+  }
+  
+  // Track growth stage based on turn
+  if (newState.turn < 10) {
+    nc.growthStage = 'early';
+  } else if (newState.turn < 25) {
+    nc.growthStage = 'scaling';
+  } else {
+    nc.growthStage = 'mature';
+  }
+  
+  // Track addressed themes
+  if (scenario.id.includes('burnout') || scenario.id.includes('work_life')) {
+    nc.addressedThemes.add('burnout');
+  }
+  if (scenario.id.includes('profitability') || scenario.id.includes('runway')) {
+    nc.addressedThemes.add('profitability');
+  }
+  if (scenario.id.includes('culture') || scenario.id.includes('morale')) {
+    nc.addressedThemes.add('culture');
+  }
+  
+  // Track repeatable scenario counts
+  if (scenario.repeatable) {
+    const currentCount = nc.repeatableScenarioCounts.get(scenario.id) || 0;
+    nc.repeatableScenarioCounts.set(scenario.id, currentCount + 1);
+  }
+  
+  // Track executive overrides
+  // Check if this is an override scenario (player rejected exec's advice)
+  if (scenario.id === 'michelle_rfc_slowdown' && choice === 'B') {
+    const overrides = nc.executiveOverrides.get('michelle') || [];
+    nc.executiveOverrides.set('michelle', [...overrides, scenario.id]);
+  } else if (scenario.id === 'jake_testing_shortcuts' && choice === 'B') {
+    const overrides = nc.executiveOverrides.get('jake') || [];
+    nc.executiveOverrides.set('jake', [...overrides, scenario.id]);
+  } else if (scenario.id === 'robert_deal_blocked' && choice === 'B') {
+    const overrides = nc.executiveOverrides.get('robert') || [];
+    nc.executiveOverrides.set('robert', [...overrides, scenario.id]);
+  } else if (scenario.id === 'robert_headcount_freeze' && choice === 'B') {
+    const overrides = nc.executiveOverrides.get('robert') || [];
+    nc.executiveOverrides.set('robert', [...overrides, scenario.id]);
+  } else if (scenario.id === 'priya_burn_spike' && choice === 'A') {
+    // Actually supporting Priya's aggressive approach
+    const overrides = nc.executiveOverrides.get('priya') || [];
+    if (overrides.length > 0) {
+      // Remove an override if we're now supporting her
+      nc.executiveOverrides.set('priya', overrides.slice(0, -1));
+    }
+  }
+  
+  // Track hired executive roles
+  if (scenario.id === 'vp_engineering_hire') {
+    nc.hiredRoles.add('vp_engineering');
+  } else if (scenario.id === 'cfo_hire') {
+    nc.hiredRoles.add('cfo');
+  } else if (scenario.id === 'vp_sales_hire') {
+    nc.hiredRoles.add('vp_sales');
+  } else if (scenario.id === 'vp_marketing_hire') {
+    nc.hiredRoles.add('vp_marketing');
+  } else if (scenario.id === 'head_of_hr_hire') {
+    nc.hiredRoles.add('head_of_hr');
+  }
+  
+  // 7. Update narrative summary (keep last 10 turns)
   const narrativeBeat = generateNarrativeBeat(scenario, choice, option, newState.turn);
   newState.narrativeSummary.push(narrativeBeat);
   if (newState.narrativeSummary.length > 10) {
     newState.narrativeSummary = newState.narrativeSummary.slice(-10);
   }
   
-  // 7. Advance turn
+  // 8. Advance turn
   newState.turn++;
   newState.timePoints = 3; // Reset time budget
   
-  // 8. Check for exit scenario (player chose to end the game)
+  // 9. Check for exit scenario (player chose to end the game)
   if (option.endsGame && option.exitType) {
     newState.victory = true;
     newState.exitType = option.exitType;
     return newState;
   }
   
-  // 9. Check for new milestones
+  // 10. Check for new milestones
   const newMilestones = checkMilestones(newState);
   if (newMilestones.length > 0) {
     newState.milestonesAchieved = [...newState.milestonesAchieved, ...newMilestones];
   }
   
-  // 10. Check loss conditions (any pillar <= 10)
+  // 11. Check loss conditions (any pillar <= 10)
   if (newState.cash <= 10) newState.gameOver = true;
   if (newState.morale <= 10) newState.gameOver = true;
   if (newState.market <= 10) newState.gameOver = true;
@@ -372,6 +671,12 @@ export function createInitialGameState(): GameState {
         avgDeliberationTime: 0,
         fastDecisions: 0,
         riskTolerance: "medium"
+      },
+      narrativeContext: {
+        addressedThemes: new Set<string>(),
+        repeatableScenarioCounts: new Map<string, number>(),
+        executiveOverrides: new Map<string, string[]>(),
+        hiredRoles: new Set<string>(),
       }
     },
     
@@ -387,6 +692,12 @@ export function createInitialGameState(): GameState {
     milestonesAchieved: [],
     sessionCount: 1,
     lastPlayedAt: Date.now(),
+    
+    // Character system
+    characters: initializeCharacters(0),
+    
+    // Event card system
+    pendingEventCards: [],
   };
 }
 

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "PocketCEO",
+    "name": "Micro Manager",
     "slug": "pocketceo",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -11,6 +11,8 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.pocketceo.app",
+      "buildNumber": "12",
+      "displayName": "Micro Manager",
       "infoPlist": {
         "NSAppTransportSecurity": {
           "NSAllowsArbitraryLoads": false,

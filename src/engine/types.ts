@@ -16,7 +16,7 @@ export interface ConsequenceChain {
 }
 
 // Exit types for ending the game successfully
-export type ExitType = 'acquisition' | 'ipo' | 'retirement' | 'merger';
+export type ExitType = 'acquisition' | 'ipo' | 'retirement' | 'merger' | 'legendary_ceo';
 
 export interface ScenarioOption {
   text: string;
@@ -61,6 +61,13 @@ export interface Scenario {
   
   optionA: ScenarioOption;
   optionB: ScenarioOption;
+  
+  // Character system integration (new)
+  characterId?: string;          // Is this a character conversation?
+  characterReactions?: {         // Which characters react to this decision?
+    optionA?: CharacterReaction[];
+    optionB?: CharacterReaction[];
+  };
 }
 
 // Milestone system for tracking player achievements
@@ -150,5 +157,67 @@ export interface GameState {
   
   // Exit state (new)
   exitType?: ExitType;             // How the game ended (if successful exit)
+  
+  // Character system (new)
+  characters: Character[];
 }
 
+// ============ CHARACTER SYSTEM ============
+
+export type CharacterRole =
+  | 'cofounder'
+  | 'cto'
+  | 'cfo'
+  | 'head_of_product'
+  | 'head_of_sales'
+  | 'lead_engineer'
+  | 'board_member'
+  | 'investor'
+  | 'mentor';
+
+export type CharacterEmotion =
+  | 'happy'        // +15 to +30 relationship
+  | 'content'      // +5 to +14 relationship
+  | 'neutral'      // -4 to +4 relationship
+  | 'frustrated'   // -5 to -14 relationship
+  | 'angry'        // -15 to -30 relationship
+  | 'betrayed';    // -31 or lower relationship
+
+export interface Character {
+  id: string;                    // 'sarah_cto'
+  name: string;                  // 'Sarah Chen'
+  role: CharacterRole;
+
+  // Relationship state
+  relationship: number;          // -100 to 100
+  emotion: CharacterEmotion;     // Derived from relationship
+
+  // Personality traits (affect reactions)
+  traits: {
+    loyalty: number;             // 0-100: How forgiving they are
+    ambition: number;            // 0-100: Career-driven vs company-driven
+    ethics: number;              // 0-100: Principled vs pragmatic
+    risk_tolerance: number;      // 0-100: Cautious vs bold
+  };
+
+  // State tracking
+  isActive: boolean;             // Still at company?
+  turnHired: number;             // When they joined
+  turnLeft?: number;             // When they left (if applicable)
+
+  // Interaction history
+  lastInteractionTurn: number;   // Last time they had a card
+  interactionCount: number;      // Total conversations
+  decisionsImpactingThem: string[]; // Scenario IDs that affected them
+}
+
+export interface CharacterReaction {
+  characterId: string;
+  relationshipDelta: number;     // How much relationship changes
+  emotionChange?: CharacterEmotion; // Override emotion if dramatic
+  narrativeText: string;         // "Sarah seems disappointed in your decision"
+  triggerFollowUp?: {            // Does this trigger a follow-up card?
+    scenarioId: string;
+    delayTurns: number;          // How many turns until it appears
+  };
+}

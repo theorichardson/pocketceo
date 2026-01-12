@@ -17,6 +17,8 @@ import Animated, {
   useAnimatedScrollHandler,
   withSpring,
   withTiming,
+  withSequence,
+  withDelay,
   runOnJS,
   interpolate,
   Extrapolation,
@@ -40,7 +42,11 @@ import {
 
 import type { GameState, Scenario } from '../src/engine/types';
 import { createInitialGameState, selectNextScenario, processDecision } from '../src/engine/gameEngine';
-import { scenarioLibrary } from '../src/engine/scenarios';
+import { allScenarios, scenarioLibrary } from '../src/engine/scenarios';
+import { characterScenarios } from '../src/engine/characterScenarios';
+import { milestoneCards, crisisCards } from '../src/engine/eventCards';
+import CrisisTimer from '../components/CrisisTimer';
+// import CharacterRelationshipBar from '../components/CharacterRelationshipBar'; // Hidden for now
 import { 
   saveGameState, 
   loadGameState, 
@@ -58,18 +64,19 @@ import type { Milestone } from '../src/engine/types';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SWIPE_THRESHOLD = 100;
 const VERTICAL_SWIPE_THRESHOLD = 60;
+const MAX_Y_OFFSET = 60; // Maximum pixels the card can move up or down
 // Pull-to-dismiss thresholds for fluid collapse
-const COLLAPSE_DISTANCE_THRESHOLD = 80; // pixels of overscroll to trigger collapse
-const COLLAPSE_VELOCITY_THRESHOLD = 600; // pixels/sec velocity to trigger collapse
+const COLLAPSE_DISTANCE_THRESHOLD = 50; // pixels of overscroll to trigger collapse (reduced for more sensitivity)
+const COLLAPSE_VELOCITY_THRESHOLD = 500; // pixels/sec velocity to trigger collapse (reduced for easier flick dismiss)
 
 // Calculate content area height (approximate - full screen minus header and bottom buttons)
 const CONTENT_HEIGHT = SCREEN_HEIGHT - 200;
 
 const fonts = {
-  regular: 'RobotoMono_400Regular',
-  medium: 'RobotoMono_500Medium',
-  semibold: 'RobotoMono_600SemiBold',
-  bold: 'RobotoMono_700Bold',
+  regular: 'DepartureMono-Regular',
+  medium: 'DepartureMono-Regular',
+  semibold: 'DepartureMono-Regular',
+  bold: 'DepartureMono-Regular',
 };
 
 // Spring config for smooth snapping
@@ -109,6 +116,55 @@ function MarkdownText({ children, style }: { children: string; style?: any }) {
   );
 }
 
+// Component to render markdown with bold support for discuss/simulate panels
+function RichMarkdownText({ children, style }: { children: string; style?: any }) {
+  if (!children) return null;
+  
+  // Split text by ** markers to find bold sections
+  const parts = children.split(/(\*\*.*?\*\*)/g);
+  
+  return (
+    <Text style={style}>
+      {parts.map((part, index) => {
+        // Check if this part is bold (wrapped in **)
+        if (part.startsWith('**') && part.endsWith('**')) {
+          const boldText = part.slice(2, -2);
+          return (
+            <Text key={index} style={{ fontWeight: '700' }}>
+              {boldText}
+            </Text>
+          );
+        }
+        return <Text key={index}>{part}</Text>;
+      })}
+    </Text>
+  );
+}
+
+// Component to render bulleted lists properly
+function BulletList({ text, style }: { text: string; style?: any }) {
+  if (!text) return null;
+  
+  // Split by newlines and filter out empty lines
+  const lines = text.split('\n').filter(line => line.trim().length > 0);
+  
+  return (
+    <View>
+      {lines.map((line, index) => {
+        // Remove bullet character if present and trim
+        const cleanLine = line.replace(/^[•·\-\*]\s*/, '').trim();
+        
+        return (
+          <View key={index} style={{ flexDirection: 'row', marginBottom: 8 }}>
+            <Text style={[style, { marginRight: 8 }]}>•</Text>
+            <Text style={[style, { flex: 1 }]}>{cleanLine}</Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
 // ============ STAT BAR COMPONENT (VERTICAL FILL) ============
 interface StatBarProps {
   icon: 'cash' | 'valuation' | 'morale' | 'market' | 'innovation';
@@ -116,6 +172,8 @@ interface StatBarProps {
   value: number;
   showColor?: boolean;
   colorOpacity?: any; // Reanimated shared value
+  compact?: boolean; // Use smaller size for startup screen
+  onPress?: () => void; // Optional tap handler
 }
 
 const iconComponents = {
@@ -134,7 +192,7 @@ function getColorForValue(value: number): string {
   return '#22c55e'; // green-500
 }
 
-function StatBar({ icon, label, value, showColor = false, colorOpacity }: StatBarProps) {
+function StatBar({ icon, label, value, showColor = false, colorOpacity, compact = false, onPress }: StatBarProps) {
   const fillPercent = Math.max(0, Math.min(100, value));
   const Icon = iconComponents[icon];
   const statusColor = getColorForValue(value);
@@ -146,9 +204,9 @@ function StatBar({ icon, label, value, showColor = false, colorOpacity }: StatBa
     };
   });
 
-  return (
-    <View style={styles.statContainer}>
-      <View style={styles.statIconBox}>
+  const content = (
+    <View style={compact ? styles.statContainerCompact : styles.statContainer}>
+      <View style={compact ? styles.statIconBoxCompact : styles.statIconBox}>
         {/* Base grey fill bar */}
         <View 
           style={[
@@ -156,7 +214,18 @@ function StatBar({ icon, label, value, showColor = false, colorOpacity }: StatBa
             { height: `${fillPercent}%` }
           ]} 
         />
-        {/* Colored overlay that fades in/out */}
+        {/* Colored overlay - either static or animated */}
+        {showColor && !colorOpacity && (
+          <View 
+            style={[
+              styles.statFill,
+              { 
+                height: `${fillPercent}%`,
+                backgroundColor: statusColor,
+              },
+            ]} 
+          />
+        )}
         {showColor && colorOpacity && (
           <Animated.View 
             style={[
@@ -169,13 +238,23 @@ function StatBar({ icon, label, value, showColor = false, colorOpacity }: StatBa
             ]} 
           />
         )}
-        <View style={styles.statIconWrapper}>
-          <Icon color="#fafafa" size={32} strokeWidth={1.5} />
+        <View style={compact ? styles.statIconWrapperCompact : styles.statIconWrapper}>
+          <Icon color="#fafafa" size={compact ? 28 : 32} strokeWidth={1.5} />
         </View>
       </View>
-      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={compact ? styles.statLabelCompact : styles.statLabel} numberOfLines={1} ellipsizeMode="tail">{label}</Text>
     </View>
   );
+
+  if (onPress) {
+    return (
+      <TouchableOpacity onPress={onPress} activeOpacity={0.7}>
+        {content}
+      </TouchableOpacity>
+    );
+  }
+
+  return content;
 }
 
 // ============ MAIN GAME SCREEN ============
@@ -184,8 +263,6 @@ export default function GameScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [showStartupDialog, setShowStartupDialog] = useState(false);
   const [savedGameExists, setSavedGameExists] = useState(false);
-  const [showSessionSummary, setShowSessionSummary] = useState(false);
-  const [wasAwayLong, setWasAwayLong] = useState(false);
   
   // Milestone celebration state
   const [showMilestone, setShowMilestone] = useState(false);
@@ -199,6 +276,10 @@ export default function GameScreen() {
   const [resultText, setResultText] = useState('');
   const [competitorCountdown, setCompetitorCountdown] = useState<number | null>(null);
   const [actualTimePoints, setActualTimePoints] = useState(3);
+  
+  // Crisis timer state
+  const [isCrisisActive, setIsCrisisActive] = useState(false);
+  const [crisisTimeLimit, setCrisisTimeLimit] = useState(0);
 
   // Think panel content
   const [thinkContent, setThinkContent] = useState<{
@@ -219,8 +300,11 @@ export default function GameScreen() {
   // Animation state
   const [cardExiting, setCardExiting] = useState<'left' | 'right' | null>(null);
   const translateX = useSharedValue(0);
+  const translateY = useSharedValue(0);
   const rotation = useSharedValue(0);
   const resultOpacity = useSharedValue(0);
+  
+  const GRAVITY_STRENGTH = 0.2; // How much resistance/centering force is applied
   
   // Vertical transition: 0 = card view, 1 = think expanded view
   const expandProgress = useSharedValue(0);
@@ -236,6 +320,82 @@ export default function GameScreen() {
   
   // Button pressed state
   const [pressedButton, setPressedButton] = useState<'A' | 'B' | null>(null);
+  const [pressedDeliberationButton, setPressedDeliberationButton] = useState<'think' | 'discuss' | 'simulate' | null>(null);
+
+  // Developer menu state
+  const [showDevMenu, setShowDevMenu] = useState(false);
+  const [devMenuCategory, setDevMenuCategory] = useState<'scenarios' | 'characters' | 'milestones' | 'crises' | 'hiring' | null>(null);
+
+  // Filter different card types from ALL scenarios
+  const hiringScenarios = allScenarios.filter(
+    s => s.optionA.hiresCharacter || s.optionB?.hiresCharacter
+  );
+  
+  // Filter milestone cards (from eventCards.ts AND scenarios.ts)
+  const allMilestoneCards = allScenarios.filter(
+    s => s.isEventCard && s.eventCardType === 'milestone'
+  );
+  
+  // Filter crisis cards (from eventCards.ts AND scenarios.ts AND characterScenarios.ts)
+  const allCrisisCards = allScenarios.filter(
+    s => s.isEventCard && s.eventCardType === 'crisis'
+  );
+  
+  // Regular scenarios = not event cards, not character scenarios, not hiring
+  const regularScenarios = allScenarios.filter(
+    s => !s.isEventCard && !s.characterId && !s.optionA.hiresCharacter && !s.optionB?.hiresCharacter
+  );
+
+  // Open developer menu
+  const openDevMenu = useCallback(() => {
+    // Only allow dev menu in development mode (simulator/local builds)
+    // __DEV__ is false in production/TestFlight builds
+    if (!__DEV__) {
+      console.log('Dev menu disabled in production builds');
+      return;
+    }
+    
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setShowDevMenu(true);
+    setDevMenuCategory(null);
+  }, []);
+
+  // Preview a specific card from dev menu
+  const previewCard = useCallback((scenario: Scenario) => {
+    setCurrentScenario(scenario);
+    setShowDevMenu(false);
+    setDevMenuCategory(null);
+    setShowResult(false);
+    setResultText('');
+    setThinkContent(null);
+    setThinkFetched(false);
+    setDiscussContent('');
+    setSimulateContent('');
+    setActiveSubPanel(null);
+    setCardExiting(null);
+    
+    // Reset animation values
+    translateX.value = 0;
+    translateY.value = 0;
+    rotation.value = 0;
+    expandProgress.value = 0;
+    overscrollY.value = 0;
+    hasPassedThreshold.value = false;
+    isExpandedShared.value = false;
+    isExpanded.current = false;
+    resultOpacity.value = 0;
+    
+    // Check if this is a crisis card
+    if (scenario.isEventCard && scenario.eventCardType === 'crisis' && scenario.timeLimit) {
+      setIsCrisisActive(true);
+      setCrisisTimeLimit(scenario.timeLimit);
+    } else {
+      setIsCrisisActive(false);
+      setCrisisTimeLimit(0);
+    }
+    
+    setCompetitorCountdown(scenario.urgency);
+  }, [translateX, translateY, rotation, expandProgress, overscrollY, hasPassedThreshold, isExpandedShared, resultOpacity]);
 
   // Initialize game - check for saved state
   useEffect(() => {
@@ -248,16 +408,11 @@ export default function GameScreen() {
           setGameState(savedState);
           setSavedGameExists(true);
           setShowStartupDialog(true);
-          
-          // Check if player was away
-          if (hasBeenAway(savedState.lastPlayedAt)) {
-            setWasAwayLong(hasBeenAwayLong(savedState.lastPlayedAt));
-          }
         } else {
           // No saved game or completed game - start fresh
           const newState = createInitialGameState();
           setGameState(newState);
-          const scenario = selectNextScenario(newState, scenarioLibrary);
+          const scenario = selectNextScenario(newState, allScenarios);
           setCurrentScenario(scenario);
           setCompetitorCountdown(scenario.urgency);
         }
@@ -266,7 +421,7 @@ export default function GameScreen() {
         // Fallback to new game on error
         const newState = createInitialGameState();
         setGameState(newState);
-        const scenario = selectNextScenario(newState, scenarioLibrary);
+        const scenario = selectNextScenario(newState, allScenarios);
         setCurrentScenario(scenario);
         setCompetitorCountdown(scenario.urgency);
       } finally {
@@ -277,9 +432,37 @@ export default function GameScreen() {
     initializeGame();
   }, []);
 
-  const selectNewScenario = useCallback(() => {
-    const scenario = selectNextScenario(gameState, scenarioLibrary);
+  const selectNewScenario = useCallback((updatedState?: GameState) => {
+    // Use the provided updated state if available, otherwise use current gameState
+    const stateToUse = updatedState || gameState;
+    
+    // Check if all scenarios have been exhausted (player has seen everything!)
+    const uniqueScenariosPlayed = new Set(stateToUse.scenarioHistory.map(h => h.scenarioId)).size;
+    if (uniqueScenariosPlayed >= allScenarios.length) {
+      // Player has seen all scenarios - trigger ultimate victory!
+      const victoryState = {
+        ...stateToUse,
+        victory: true,
+        exitType: 'legendary_ceo' as const,
+      };
+      setGameState(victoryState);
+      setResultText('👑 LEGENDARY CEO! You\'ve navigated every challenge and seen it all!');
+      setShowResult(true);
+      saveGameState(victoryState);
+      return;
+    }
+    
+    const scenario = selectNextScenario(stateToUse, allScenarios);
     setCurrentScenario(scenario);
+    
+    // Check if this is a crisis card with time limit
+    if (scenario.isEventCard && scenario.eventCardType === 'crisis' && scenario.timeLimit) {
+      setIsCrisisActive(true);
+      setCrisisTimeLimit(scenario.timeLimit);
+    } else {
+      setIsCrisisActive(false);
+      setCrisisTimeLimit(0);
+    }
     
     // Fade out result smoothly before transitioning to new scenario
     resultOpacity.value = withTiming(0, { 
@@ -294,18 +477,19 @@ export default function GameScreen() {
     setDiscussContent('');
     setSimulateContent('');
     setCompetitorCountdown(scenario.urgency);
-    setActualTimePoints(gameState.timePoints);
+    setActualTimePoints(stateToUse.timePoints);
     setCardExiting(null);
     setActiveSubPanel(null);
     setNewMilestones([]); // Clear milestone celebrations
     translateX.value = 0;
+    translateY.value = 0;
     rotation.value = 0;
     expandProgress.value = 0;
     overscrollY.value = 0;
     hasPassedThreshold.value = false;
     isExpandedShared.value = false;
     isExpanded.current = false;
-  }, [gameState]);
+  }, [gameState, resultOpacity, translateX, translateY, rotation, expandProgress, overscrollY, hasPassedThreshold, isExpandedShared]);
 
   const advanceTime = useCallback(
     (points: number, resourceCost: number) => {
@@ -332,6 +516,9 @@ export default function GameScreen() {
     (choice: 'A' | 'B') => {
       if (!currentScenario) return null;
 
+      // Deactivate crisis timer
+      setIsCrisisActive(false);
+
       const option = choice === 'A' ? currentScenario.optionA : currentScenario.optionB;
       const turnsDeliberated = currentScenario.urgency - (competitorCountdown || 0);
 
@@ -355,6 +542,7 @@ export default function GameScreen() {
             ipo: '🚀 IPO SUCCESS!',
             retirement: '🏖️ RETIRED CEO',
             merger: '🤝 MERGER COMPLETE!',
+            legendary_ceo: '👑 LEGENDARY CEO!',
           };
           setResultText(exitMessages[newState.exitType] || '🎉 VICTORY!');
         } else {
@@ -379,10 +567,10 @@ export default function GameScreen() {
         setNewMilestones(achievedThisTurn);
       }
       
-      // Cinematic fade in - slow reveal on black background
+      // Cinematic fade in - faster for fluid transition with card exit
       resultOpacity.value = withTiming(1, { 
-        duration: 800,
-        easing: Easing.out(Easing.quad),
+        duration: 600,
+        easing: Easing.out(Easing.cubic),
       });
 
       return newState;
@@ -396,29 +584,85 @@ export default function GameScreen() {
       const direction = choice === 'A' ? 'left' : 'right';
       setCardExiting(direction);
 
+      // Start result fade-in earlier for smoother overlap
       setTimeout(() => {
         const newState = makeDecision(choice);
 
         if (newState && !newState.gameOver && !newState.victory) {
-          // Hold result on screen for cinematic effect before transitioning
+          // Shorter hold time with more fluid narrative feel
           setTimeout(() => {
-            selectNewScenario();
-          }, 3200);
+            // Pass the updated state to ensure we don't select the same scenario again
+            selectNewScenario(newState);
+          }, 2600);
         }
-      }, 300);
+      }, 200);
     },
     [makeDecision, selectNewScenario]
   );
+
+  // Crisis timeout handler - applies negative consequences
+  const handleCrisisTimeout = useCallback(() => {
+    if (!currentScenario) return;
+    
+    console.log('[Crisis] Time ran out - applying timeout penalty');
+    
+    // Defer ALL state updates to avoid setState during render
+    setTimeout(() => {
+      // Deactivate crisis timer
+      setIsCrisisActive(false);
+      
+      // Apply moderate penalties for letting crisis timeout
+      // Not as bad as making the wrong choice, but still hurts
+      const timeoutState = {
+        ...gameState,
+        cash: Math.max(0, gameState.cash - 5),
+        valuation: Math.max(0, gameState.valuation - 3),
+        morale: Math.max(0, gameState.morale - 5),
+        market: Math.max(0, gameState.market - 3),
+        innovation: Math.max(0, gameState.innovation - 2),
+        turn: gameState.turn + 1,
+        timePoints: 3,
+      };
+      
+      setGameState(timeoutState);
+      setResultText('Hesitation cost you. The moment passed. Damage across the board.');
+      setShowResult(true);
+      
+      // Animate result appearance
+      resultOpacity.value = 0;
+      resultOpacity.value = withSequence(
+        withDelay(300, withTiming(1, { duration: 400 })),
+        withDelay(1800, withTiming(0, { duration: 400 }))
+      );
+      
+      saveGameState(timeoutState);
+      
+      // Check for game over
+      if (timeoutState.cash <= 10 || timeoutState.morale <= 10 || 
+          timeoutState.market <= 10 || timeoutState.valuation <= 10) {
+        const updatedState = { ...timeoutState, gameOver: true };
+        setGameState(updatedState);
+        saveGameState(updatedState);
+      } else {
+        // Continue to next scenario after result delay
+        setTimeout(() => {
+          setShowResult(false);
+          selectNewScenario(timeoutState);
+        }, 2500);
+      }
+    }, 0);
+  }, [currentScenario, gameState, selectNewScenario, resultOpacity]);
 
   const resetGame = useCallback(async () => {
     // Clear saved state
     await clearGameState();
     
     const newState = createInitialGameState();
-    const scenario = selectNextScenario(newState, scenarioLibrary);
+    const scenario = selectNextScenario(newState, allScenarios);
     
     // Reset all animation values first
     translateX.value = 0;
+    translateY.value = 0;
     rotation.value = 0;
     expandProgress.value = 0;
     overscrollY.value = 0;
@@ -444,7 +688,7 @@ export default function GameScreen() {
     
     // Save the new game state
     await saveGameState(newState);
-  }, [translateX, rotation, expandProgress, overscrollY, hasPassedThreshold, isExpandedShared, resultOpacity]);
+  }, [translateX, translateY, rotation, expandProgress, overscrollY, hasPassedThreshold, isExpandedShared, resultOpacity]);
 
   // Continue saved game from startup dialog
   const handleContinueGame = useCallback(() => {
@@ -458,15 +702,10 @@ export default function GameScreen() {
     };
     setGameState(updatedState);
     
-    // Show session summary if player was away
-    if (hasBeenAway(gameState.lastPlayedAt)) {
-      setShowSessionSummary(true);
-    } else {
-      // Just continue - select next scenario
-      const scenario = selectNextScenario(updatedState, scenarioLibrary);
-      setCurrentScenario(scenario);
-      setCompetitorCountdown(scenario.urgency);
-    }
+    // Continue - select next scenario
+    const scenario = selectNextScenario(updatedState, allScenarios);
+    setCurrentScenario(scenario);
+    setCompetitorCountdown(scenario.urgency);
     
     // Save updated session info
     saveGameState(updatedState);
@@ -478,14 +717,6 @@ export default function GameScreen() {
     setSavedGameExists(false);
     await resetGame();
   }, [resetGame]);
-
-  // Dismiss session summary and continue playing
-  const handleDismissSummary = useCallback(() => {
-    setShowSessionSummary(false);
-    const scenario = selectNextScenario(gameState, scenarioLibrary);
-    setCurrentScenario(scenario);
-    setCompetitorCountdown(scenario.urgency);
-  }, [gameState]);
 
   // Parse streaming Think content into sections
   const parseThinkContent = useCallback((content: string) => {
@@ -738,15 +969,18 @@ export default function GameScreen() {
     
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     
-    // Use timing with easeOut for a satisfying "drop" feel
-    // The card drops in from above, thinking drops down and out
+    // Animate both values together with the same timing for smooth continuation
+    // This ensures the collapse continues from wherever the user's finger left off
     expandProgress.value = withTiming(0, {
-      duration: 350,
-      easing: Easing.out(Easing.quad),
+      duration: 280,
+      easing: Easing.out(Easing.cubic),
     });
     
-    // Reset overscroll tracking
-    overscrollY.value = withTiming(0, { duration: 200 });
+    // Animate overscroll with same duration and easing for synchronized motion
+    overscrollY.value = withTiming(0, { 
+      duration: 280,
+      easing: Easing.out(Easing.cubic),
+    });
     
     // Update both JS ref and shared value
     isExpandedShared.value = false;
@@ -756,7 +990,7 @@ export default function GameScreen() {
     // Reset the flag after animation
     setTimeout(() => {
       isCollapsingFromScroll.current = false;
-    }, 400);
+    }, 300);
   }, []);
 
   // Haptic feedback when crossing threshold
@@ -828,14 +1062,29 @@ export default function GameScreen() {
     },
   });
 
-  // Card horizontal swipe gesture (for decisions) - only active when not expanded
+  // Card swipe gesture with free movement and gravity - only active when not expanded
   const panGesture = Gesture.Pan()
     .activeOffsetX([-10, 10])
-    .failOffsetY([-20, 20])
     .onUpdate((event) => {
-      // Only allow horizontal swipe when collapsed
+      'worklet';
+      // Only allow swipe when collapsed
       if (expandProgress.value < 0.3) {
-        translateX.value = event.translationX;
+        // Apply gravity/resistance - the card wants to stay centered
+        const resistanceX = event.translationX * (1 - GRAVITY_STRENGTH);
+        
+        // Progressive Y-axis resistance: gets stickier as you move away from center
+        // Uses an exponential decay function to create increasing resistance
+        const rawY = event.translationY * (1 - GRAVITY_STRENGTH);
+        const absY = Math.abs(rawY);
+        const sign = rawY >= 0 ? 1 : -1;
+        
+        // Apply exponential resistance curve - approaches MAX_Y_OFFSET asymptotically
+        // As you pull further, the resistance increases exponentially
+        const resistanceFactor = 1 - Math.exp(-absY / (MAX_Y_OFFSET * 0.6));
+        const stickyY = sign * MAX_Y_OFFSET * resistanceFactor;
+        
+        translateX.value = resistanceX;
+        translateY.value = stickyY;
         rotation.value = event.translationX * 0.03;
       }
     })
@@ -847,11 +1096,14 @@ export default function GameScreen() {
         translateX.value = withTiming(direction === 'left' ? -SCREEN_WIDTH * 1.5 : SCREEN_WIDTH * 1.5, {
           duration: 300,
         });
+        translateY.value = withTiming(event.translationY, { duration: 300 });
         rotation.value = withTiming(direction === 'left' ? -15 : 15, { duration: 300 });
 
         runOnJS(handleDecision)(choice);
       } else {
+        // Spring back to center with bounce
         translateX.value = withSpring(0, SPRING_CONFIG);
+        translateY.value = withSpring(0, SPRING_CONFIG);
         rotation.value = withSpring(0, SPRING_CONFIG);
       }
     });
@@ -923,70 +1175,88 @@ export default function GameScreen() {
   // ============ ANIMATED STYLES ============
   
   // Card view animates out (slides UP and fades out)
-  // During overscroll, card "peeks" back in to hint at return
+  // Card stays hidden during overscroll and only appears after release
+  // Includes subtle scale animation for breathing effect
   const cardContainerStyle = useAnimatedStyle(() => {
-    const baseTranslateY = interpolate(
+    const translateY = interpolate(
       expandProgress.value,
       [0, 1],
       [0, -CONTENT_HEIGHT * 0.4],
       Extrapolation.CLAMP
     );
-    const baseOpacity = interpolate(
+    
+    // Card only becomes visible in the final phase of collapse (after release)
+    // Stays at 0 opacity until expandProgress drops below 0.3
+    const opacity = interpolate(
       expandProgress.value,
-      [0, 0.4, 0.7],
+      [0, 0.15, 0.3],
       [1, 0.5, 0],
       Extrapolation.CLAMP
     );
-    const baseScale = interpolate(
+    
+    // Scale animation: scales up when appearing (0), scales down when disappearing (1)
+    // At transition points, briefly scales smaller for breathing effect
+    const scale = interpolate(
       expandProgress.value,
-      [0, 1],
-      [1, 0.95],
-      Extrapolation.CLAMP
-    );
-    
-    // During overscroll, the card starts to peek back in
-    // This creates anticipation for the "drop back" animation
-    const overscrollPeekY = interpolate(
-      overscrollY.value,
-      [0, COLLAPSE_DISTANCE_THRESHOLD, COLLAPSE_DISTANCE_THRESHOLD * 2],
-      [0, 30, 60],
-      Extrapolation.CLAMP
-    );
-    
-    // Card becomes slightly more visible during overscroll
-    const overscrollOpacity = interpolate(
-      overscrollY.value,
-      [0, COLLAPSE_DISTANCE_THRESHOLD],
-      [0, 0.15],
+      [0, 0.15, 0.3, 1],
+      [1, 0.97, 0.94, 0.92],
       Extrapolation.CLAMP
     );
     
     return {
       transform: [
-        { translateY: baseTranslateY + overscrollPeekY },
-        { scale: baseScale },
+        { translateY },
+        { scale },
       ],
-      opacity: baseOpacity + overscrollOpacity,
+      opacity,
     };
   });
 
-  // Card horizontal swipe style
+  // Card swipe style with free movement and dynamic shadow
   const cardSwipeStyle = useAnimatedStyle(() => {
+    // Calculate shadow intensity based on drag distance
+    const dragDistance = Math.sqrt(
+      translateX.value * translateX.value + translateY.value * translateY.value
+    );
+    const shadowIntensity = Math.min(dragDistance / 100, 1);
+    const shadowRadius = 15 + shadowIntensity * 35;
+    const shadowOpacity = 0.15 + shadowIntensity * 0.3;
+    const elevation = 5 + shadowIntensity * 20;
+    
     if (cardExiting) {
       return {
         transform: [
           {
             translateX: withTiming(cardExiting === 'left' ? -SCREEN_WIDTH * 1.5 : SCREEN_WIDTH * 1.5, {
-              duration: 300,
+              duration: 400,
+              easing: Easing.in(Easing.cubic),
             }),
           },
-          { rotate: withTiming(`${cardExiting === 'left' ? -15 : 15}deg`, { duration: 300 }) },
+          { translateY: translateY.value },
+          { rotate: withTiming(`${cardExiting === 'left' ? -20 : 20}deg`, { 
+            duration: 400,
+            easing: Easing.in(Easing.cubic),
+          }) },
         ],
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 10 + shadowIntensity * 20 },
+        shadowOpacity,
+        shadowRadius,
+        elevation,
       };
     }
 
     return {
-      transform: [{ translateX: translateX.value }, { rotate: `${rotation.value}deg` }],
+      transform: [
+        { translateX: translateX.value }, 
+        { translateY: translateY.value },
+        { rotate: `${rotation.value}deg` }
+      ],
+      shadowColor: '#000',
+      shadowOffset: { width: 0, height: 10 + shadowIntensity * 20 },
+      shadowOpacity,
+      shadowRadius,
+      elevation,
     };
   });
 
@@ -1002,22 +1272,22 @@ export default function GameScreen() {
   const thinkHeaderStyle = useAnimatedStyle(() => {
     const baseTranslateY = interpolate(
       expandProgress.value,
-      [0.5, 1],
-      [-30, 0],
+      [0, 0.5, 1],
+      [-30, -15, 0],
       Extrapolation.CLAMP
     );
     const baseOpacity = interpolate(
       expandProgress.value,
-      [0.5, 0.85],
-      [0, 1],
+      [0, 0.5, 0.85],
+      [0, 0.4, 1],
       Extrapolation.CLAMP
     );
     
-    // Header follows the pull slightly
+    // Header follows the pull slightly - synchronized with content motion
     const overscrollTranslate = interpolate(
       overscrollY.value,
       [0, COLLAPSE_DISTANCE_THRESHOLD],
-      [0, 15],
+      [0, 12],
       Extrapolation.CLAMP
     );
     
@@ -1032,14 +1302,14 @@ export default function GameScreen() {
   const thinkContentStyle = useAnimatedStyle(() => {
     const baseTranslateY = interpolate(
       expandProgress.value,
-      [0.3, 1],
-      [40, 0],
+      [0, 0.3, 1],
+      [40, 20, 0],
       Extrapolation.CLAMP
     );
     const baseOpacity = interpolate(
       expandProgress.value,
-      [0.4, 0.9],
-      [0, 1],
+      [0, 0.25, 0.9],
+      [0, 0.3, 1],
       Extrapolation.CLAMP
     );
     
@@ -1048,15 +1318,15 @@ export default function GameScreen() {
     const overscrollTranslate = interpolate(
       overscrollY.value,
       [0, COLLAPSE_DISTANCE_THRESHOLD, COLLAPSE_DISTANCE_THRESHOLD * 2],
-      [0, 20, 40],
+      [0, 15, 30],
       Extrapolation.CLAMP
     );
     
-    // Subtle opacity reduction as you approach threshold
+    // More pronounced opacity fade during overscroll for clearer dismissal feedback
     const overscrollOpacity = interpolate(
       overscrollY.value,
       [0, COLLAPSE_DISTANCE_THRESHOLD],
-      [1, 0.85],
+      [1, 0.7],
       Extrapolation.CLAMP
     );
     
@@ -1064,7 +1334,7 @@ export default function GameScreen() {
     const overscrollScale = interpolate(
       overscrollY.value,
       [0, COLLAPSE_DISTANCE_THRESHOLD * 1.5],
-      [1, 0.98],
+      [1, 0.97],
       Extrapolation.CLAMP
     );
     
@@ -1077,39 +1347,65 @@ export default function GameScreen() {
     };
   });
 
-  // Bottom buttons transition - decision buttons just fade
+  // Bottom buttons transition - decision buttons slide down and fade as thinking expands
   const decisionButtonsStyle = useAnimatedStyle(() => {
-    const opacity = interpolate(
+    // Slide down as thinking view expands (user swipes up)
+    const translateY = interpolate(
       expandProgress.value,
-      [0, 0.4],
-      [1, 0],
+      [0, 0.5, 1],
+      [0, 30, 60],
       Extrapolation.CLAMP
     );
     
-    return {
-      opacity,
-      pointerEvents: expandProgress.value < 0.3 ? 'auto' : 'none',
-    };
-  });
-
-  // Deliberation buttons slide up from below
-  const deliberationButtonsStyle = useAnimatedStyle(() => {
-    const translateY = interpolate(
-      expandProgress.value,
-      [0.5, 1],
-      [60, 0],
-      Extrapolation.CLAMP
-    );
     const opacity = interpolate(
       expandProgress.value,
-      [0.5, 0.8],
-      [0, 1],
+      [0, 0.3, 0.5],
+      [1, 0.5, 0],
       Extrapolation.CLAMP
     );
     
     return {
       transform: [{ translateY }],
       opacity,
+      pointerEvents: expandProgress.value < 0.3 ? 'auto' : 'none',
+    };
+  });
+
+  // Deliberation buttons slide up from below and fade
+  // Also responds to overscroll pull-down to move together with content
+  const deliberationButtonsStyle = useAnimatedStyle(() => {
+    const baseTranslateY = interpolate(
+      expandProgress.value,
+      [0, 0.5, 1],
+      [60, 30, 0],
+      Extrapolation.CLAMP
+    );
+    const opacity = interpolate(
+      expandProgress.value,
+      [0, 0.5, 0.8],
+      [0, 0.4, 1],
+      Extrapolation.CLAMP
+    );
+    
+    // Move down with the content during pull-to-dismiss gesture
+    const overscrollTranslate = interpolate(
+      overscrollY.value,
+      [0, COLLAPSE_DISTANCE_THRESHOLD, COLLAPSE_DISTANCE_THRESHOLD * 2],
+      [0, 20, 40],
+      Extrapolation.CLAMP
+    );
+    
+    // Fade slightly during overscroll for cohesive motion
+    const overscrollOpacity = interpolate(
+      overscrollY.value,
+      [0, COLLAPSE_DISTANCE_THRESHOLD],
+      [1, 0.7],
+      Extrapolation.CLAMP
+    );
+    
+    return {
+      transform: [{ translateY: baseTranslateY + overscrollTranslate }],
+      opacity: opacity * overscrollOpacity,
       pointerEvents: expandProgress.value > 0.7 ? 'auto' : 'none',
     };
   });
@@ -1173,10 +1469,44 @@ export default function GameScreen() {
     };
   });
 
-  // Result fade animation
+  // Result fade animation with narrative scale effect
   const resultStyle = useAnimatedStyle(() => {
+    // Subtle scale-up creates a cinematic, narrative emergence
+    const scale = interpolate(
+      resultOpacity.value,
+      [0, 0.6, 1],
+      [0.92, 0.98, 1],
+      Extrapolation.CLAMP
+    );
+    
     return {
       opacity: resultOpacity.value,
+      transform: [{ scale }],
+    };
+  });
+
+  // Milestone animation - stays visible longer than result text
+  const milestoneStyle = useAnimatedStyle(() => {
+    // Fade in after result text appears
+    // During fade OUT (1 -> 0), milestone stays visible until very end
+    // Maps: resultOpacity 1.0 -> milestone 1.0, resultOpacity 0.5 -> milestone 1.0, resultOpacity 0 -> milestone 0
+    const opacity = interpolate(
+      resultOpacity.value,
+      [0, 0.1, 0.5, 1],
+      [0, 1, 1, 1],
+      Extrapolation.CLAMP
+    );
+    
+    const scale = interpolate(
+      resultOpacity.value,
+      [0, 0.1, 0.5, 0.7, 1],
+      [0.9, 0.98, 1, 1, 1],
+      Extrapolation.CLAMP
+    );
+    
+    return {
+      opacity,
+      transform: [{ scale }],
     };
   });
 
@@ -1198,18 +1528,18 @@ export default function GameScreen() {
       <SafeAreaView style={styles.container}>
         <View style={styles.startupContainer}>
           <View style={styles.startupCard}>
-            <Text style={styles.startupTitle}>Welcome Back, CEO</Text>
+            <Text style={styles.startupTitle}>Welcome back, CEO</Text>
             <Text style={styles.startupSubtitle}>
               Turn {gameState.turn} • Session {gameState.sessionCount}
             </Text>
             
             <View style={styles.startupStats}>
-              <View style={styles.statsRow}>
-                <StatBar icon="cash" label="Cash" value={gameState.cash} />
-                <StatBar icon="morale" label="Morale" value={gameState.morale} />
-                <StatBar icon="market" label="Market" value={gameState.market} />
-                <StatBar icon="valuation" label="Value" value={gameState.valuation} />
-                <StatBar icon="innovation" label="Innovation" value={gameState.innovation} />
+              <View style={styles.statsRowCompact}>
+                <StatBar icon="cash" label="Cash" value={gameState.cash} showColor={true} compact={true} />
+                <StatBar icon="morale" label="Morale" value={gameState.morale} showColor={true} compact={true} />
+                <StatBar icon="market" label="Market" value={gameState.market} showColor={true} compact={true} />
+                <StatBar icon="valuation" label="Value" value={gameState.valuation} showColor={true} compact={true} />
+                <StatBar icon="innovation" label="Innovation" value={gameState.innovation} showColor={true} compact={true} />
               </View>
             </View>
             
@@ -1218,7 +1548,6 @@ export default function GameScreen() {
                 style={styles.continueButton} 
                 onPress={handleContinueGame}
               >
-                <Play color="#0a0a0a" size={20} strokeWidth={2} />
                 <Text style={styles.continueButtonText}>Continue</Text>
               </TouchableOpacity>
               
@@ -1226,7 +1555,6 @@ export default function GameScreen() {
                 style={styles.newGameButton} 
                 onPress={handleNewGame}
               >
-                <RotateCcw color="#fafafa" size={18} strokeWidth={2} />
                 <Text style={styles.newGameButtonText}>New Game</Text>
               </TouchableOpacity>
             </View>
@@ -1235,52 +1563,6 @@ export default function GameScreen() {
       </SafeAreaView>
     );
   }
-
-  // ============ SESSION SUMMARY MODAL ============
-  const renderSessionSummaryModal = () => (
-    <Modal
-      visible={showSessionSummary}
-      transparent={true}
-      animationType="fade"
-    >
-      <View style={styles.modalOverlay}>
-        <View style={styles.summaryCard}>
-          <Text style={styles.summaryTitle}>
-            {wasAwayLong ? 'Welcome Back!' : 'Resuming...'}
-          </Text>
-          <Text style={styles.summarySubtitle}>
-            Turn {gameState.turn} • Session {gameState.sessionCount}
-          </Text>
-          
-          {gameState.narrativeSummary.length > 0 && (
-            <View style={styles.narrativeSection}>
-              <Text style={styles.narrativeSectionTitle}>Recent Events</Text>
-              {gameState.narrativeSummary.slice(-3).map((beat, index) => (
-                <Text key={index} style={styles.narrativeBeat}>• {beat}</Text>
-              ))}
-            </View>
-          )}
-          
-          <View style={styles.summaryStats}>
-            <View style={styles.statsRow}>
-              <StatBar icon="cash" label="Cash" value={gameState.cash} />
-              <StatBar icon="morale" label="Morale" value={gameState.morale} />
-              <StatBar icon="market" label="Market" value={gameState.market} />
-              <StatBar icon="valuation" label="Value" value={gameState.valuation} />
-              <StatBar icon="innovation" label="Innovation" value={gameState.innovation} />
-            </View>
-          </View>
-          
-          <TouchableOpacity 
-            style={styles.dismissButton} 
-            onPress={handleDismissSummary}
-          >
-            <Text style={styles.dismissButtonText}>Continue</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    </Modal>
-  );
 
   // ============ GAME OVER / EXIT SCREEN ============
   if (gameState.gameOver || gameState.victory) {
@@ -1314,12 +1596,12 @@ export default function GameScreen() {
               <Text style={styles.gameOverText}>{subtitle}</Text>
 
               <View style={styles.gameOverStats}>
-                <View style={styles.statsRow}>
-                  <StatBar icon="cash" label="Cash" value={gameState.cash} />
-                  <StatBar icon="morale" label="Morale" value={gameState.morale} />
-                  <StatBar icon="market" label="Market" value={gameState.market} />
-                  <StatBar icon="valuation" label="Value" value={gameState.valuation} />
-                  <StatBar icon="innovation" label="Innovation" value={gameState.innovation} />
+                <View style={styles.statsRowCompact}>
+                  <StatBar icon="cash" label="Cash" value={gameState.cash} compact={true} />
+                  <StatBar icon="morale" label="Morale" value={gameState.morale} compact={true} />
+                  <StatBar icon="market" label="Market" value={gameState.market} compact={true} />
+                  <StatBar icon="valuation" label="Value" value={gameState.valuation} compact={true} />
+                  <StatBar icon="innovation" label="Innovation" value={gameState.innovation} compact={true} />
                 </View>
               </View>
 
@@ -1362,8 +1644,12 @@ export default function GameScreen() {
   // ============ MAIN GAME UI ============
   return (
     <SafeAreaView style={styles.container}>
-      {/* Session Summary Modal */}
-      {renderSessionSummaryModal()}
+      {/* Dev Mode Indicator - Only shows in development */}
+      {__DEV__ && (
+        <View style={styles.devModeIndicator}>
+          <Text style={styles.devModeText}>DEV</Text>
+        </View>
+      )}
       
       {/* Header Stats Row */}
       <View style={styles.header}>
@@ -1372,8 +1658,13 @@ export default function GameScreen() {
           <StatBar icon="morale" label="Morale" value={gameState.morale} showColor={showResult} colorOpacity={resultOpacity} />
           <StatBar icon="market" label="Market" value={gameState.market} showColor={showResult} colorOpacity={resultOpacity} />
           <StatBar icon="valuation" label="Value" value={gameState.valuation} showColor={showResult} colorOpacity={resultOpacity} />
-          <StatBar icon="innovation" label="Innovation" value={gameState.innovation} showColor={showResult} colorOpacity={resultOpacity} />
+          <StatBar icon="innovation" label="Innovation" value={gameState.innovation} showColor={showResult} colorOpacity={resultOpacity} onPress={openDevMenu} />
         </View>
+        
+        {/* Character Relationships - Hidden for now */}
+        {/* <View style={{ marginTop: 12 }}>
+          <CharacterRelationshipBar characters={gameState.characters} />
+        </View> */}
       </View>
 
       {/* Main Content Area */}
@@ -1407,14 +1698,27 @@ export default function GameScreen() {
 
                     {/* Card content */}
                     <Animated.View style={[styles.cardContent, cardContentOpacity]}>
-                      <Text style={styles.cardTitle}>{currentScenario.title}</Text>
-                      <Text style={styles.cardDescription}>{currentScenario.description}</Text>
+                      <View style={styles.cardTopContent}>
+                        <Text style={styles.cardTitle}>{currentScenario.title}</Text>
+                        <Text style={styles.cardDescription}>{currentScenario.description}</Text>
+                        
+                        {/* Swipe up hint */}
+                        <Animated.View style={[styles.swipeUpHint, swipeUpHintStyle]}>
+                          <ChevronUp color="#525252" size={20} strokeWidth={1.5} />
+                          <Text style={styles.swipeUpText}>Swipe up to think</Text>
+                        </Animated.View>
+                      </View>
                       
-                      {/* Swipe up hint */}
-                      <Animated.View style={[styles.swipeUpHint, swipeUpHintStyle]}>
-                        <ChevronUp color="#525252" size={20} strokeWidth={1.5} />
-                        <Text style={styles.swipeUpText}>Swipe up to think</Text>
-                      </Animated.View>
+                      {/* Crisis Timer at bottom of card */}
+                      {isCrisisActive && crisisTimeLimit > 0 && (
+                        <View style={styles.cardTimerContainer}>
+                          <CrisisTimer
+                            timeLimit={crisisTimeLimit}
+                            onTimeout={handleCrisisTimeout}
+                            isActive={isCrisisActive}
+                          />
+                        </View>
+                      )}
                     </Animated.View>
                   </View>
                 </Animated.View>
@@ -1454,7 +1758,7 @@ export default function GameScreen() {
                       {currentScenario.details.considerations ? (
                         <View style={styles.thinkSection}>
                           <Text style={styles.thinkSectionTitle}>Considerations</Text>
-                          <Text style={styles.thinkSectionText}>{currentScenario.details.considerations}</Text>
+                          <BulletList text={currentScenario.details.considerations} style={styles.thinkSectionText} />
                         </View>
                       ) : null}
                       {currentScenario.details.tradeoff ? (
@@ -1521,7 +1825,7 @@ export default function GameScreen() {
                               <Text style={styles.loadingText}>Discussing...</Text>
                             </View>
                           ) : (
-                            <Text style={styles.thinkSectionText}>{discussContent}</Text>
+                            <RichMarkdownText style={styles.thinkSectionText}>{discussContent}</RichMarkdownText>
                           )}
                         </>
                       )}
@@ -1534,7 +1838,7 @@ export default function GameScreen() {
                               <Text style={styles.loadingText}>Simulating...</Text>
                             </View>
                           ) : (
-                            <Text style={styles.thinkSectionText}>{simulateContent}</Text>
+                            <RichMarkdownText style={styles.thinkSectionText}>{simulateContent}</RichMarkdownText>
                           )}
                         </>
                       )}
@@ -1551,14 +1855,14 @@ export default function GameScreen() {
               
               {/* Milestone celebration */}
               {newMilestones.length > 0 && (
-                <View style={styles.milestoneContainer}>
+                <Animated.View style={[styles.milestoneContainer, milestoneStyle]}>
                   {newMilestones.map((milestone) => (
                     <View key={milestone.id} style={styles.milestoneBadge}>
                       <Text style={styles.milestoneTitle}>🏆 {milestone.title}</Text>
                       <Text style={styles.milestoneDescription}>{milestone.description}</Text>
                     </View>
                   ))}
-                </View>
+                </Animated.View>
               )}
             </Animated.View>
           )}
@@ -1580,13 +1884,7 @@ export default function GameScreen() {
                 onPressIn={() => setPressedButton('A')}
                 onPressOut={() => setPressedButton(null)}
               >
-                <Text 
-                  style={[
-                    styles.decisionButtonText,
-                    pressedButton === 'A' && styles.decisionButtonTextPressed
-                  ]} 
-                  numberOfLines={3}
-                >
+                <Text style={styles.decisionButtonText} numberOfLines={3}>
                   {currentScenario.optionA.text}
                 </Text>
               </TouchableOpacity>
@@ -1600,13 +1898,7 @@ export default function GameScreen() {
                 onPressIn={() => setPressedButton('B')}
                 onPressOut={() => setPressedButton(null)}
               >
-                <Text 
-                  style={[
-                    styles.decisionButtonText,
-                    pressedButton === 'B' && styles.decisionButtonTextPressed
-                  ]} 
-                  numberOfLines={3}
-                >
+                <Text style={styles.decisionButtonText} numberOfLines={3}>
                   {currentScenario.optionB.text}
                 </Text>
               </TouchableOpacity>
@@ -1620,8 +1912,11 @@ export default function GameScreen() {
                 style={[
                   styles.deliberationButton,
                   thinkFetched && styles.deliberationButtonActive,
+                  pressedDeliberationButton === 'think' && styles.deliberationButtonPressed,
                 ]}
                 onPress={handleThink}
+                onPressIn={() => setPressedDeliberationButton('think')}
+                onPressOut={() => setPressedDeliberationButton(null)}
                 disabled={isLoadingThink || thinkFetched || actualTimePoints < 1}
               >
                 <Brain color="#fafafa" size={28} strokeWidth={1.5} />
@@ -1632,8 +1927,11 @@ export default function GameScreen() {
                 style={[
                   styles.deliberationButton,
                   activeSubPanel === 'discuss' && styles.deliberationButtonActive,
+                  pressedDeliberationButton === 'discuss' && styles.deliberationButtonPressed,
                 ]}
                 onPress={handleDiscuss}
+                onPressIn={() => setPressedDeliberationButton('discuss')}
+                onPressOut={() => setPressedDeliberationButton(null)}
                 disabled={isLoadingDiscuss || (actualTimePoints < 2 && !discussContent)}
               >
                 <MessageSquare color="#fafafa" size={28} strokeWidth={1.5} />
@@ -1644,8 +1942,11 @@ export default function GameScreen() {
                 style={[
                   styles.deliberationButton,
                   activeSubPanel === 'simulate' && styles.deliberationButtonActive,
+                  pressedDeliberationButton === 'simulate' && styles.deliberationButtonPressed,
                 ]}
                 onPress={handleSimulate}
+                onPressIn={() => setPressedDeliberationButton('simulate')}
+                onPressOut={() => setPressedDeliberationButton(null)}
                 disabled={isLoadingSimulate || (actualTimePoints < 3 && !simulateContent)}
               >
                 <Zap color="#fafafa" size={28} strokeWidth={1.5} />
@@ -1654,6 +1955,243 @@ export default function GameScreen() {
             </View>
           </Animated.View>
         </View>
+      )}
+
+      {/* Developer Menu Modal - Only in development builds */}
+      {__DEV__ && (
+        <Modal
+          visible={showDevMenu}
+          transparent={true}
+          animationType="slide"
+          onRequestClose={() => setShowDevMenu(false)}
+        >
+        <View style={styles.devMenuOverlay}>
+          <View style={styles.devMenuContainer}>
+            <View style={styles.devMenuHeader}>
+              <Text style={styles.devMenuTitle}>
+                {devMenuCategory ? (
+                  devMenuCategory === 'scenarios' ? 'Scenarios' :
+                  devMenuCategory === 'characters' ? 'Character Cards' :
+                  devMenuCategory === 'milestones' ? 'Milestone Cards' :
+                  devMenuCategory === 'crises' ? 'Crisis Cards' :
+                  'Hiring Cards'
+                ) : 'Developer Menu'}
+              </Text>
+              <TouchableOpacity 
+                onPress={() => {
+                  if (devMenuCategory) {
+                    setDevMenuCategory(null);
+                  } else {
+                    setShowDevMenu(false);
+                  }
+                }}
+                style={styles.devMenuCloseButton}
+              >
+                <Text style={styles.devMenuCloseText}>
+                  {devMenuCategory ? '← Back' : '✕ Close'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={styles.devMenuScroll} showsVerticalScrollIndicator={false}>
+              {!devMenuCategory ? (
+                // Category selection with game state info
+                <View style={styles.devMenuCategories}>
+                  {/* Game State Section */}
+                  <View style={styles.devMenuStateSection}>
+                    <Text style={styles.devMenuStateTitle}>📊 Current Game State</Text>
+                    
+                    {/* Pillars */}
+                    <View style={styles.devMenuStateGroup}>
+                      <Text style={styles.devMenuStateGroupTitle}>Pillars</Text>
+                      <Text style={styles.devMenuStateText}>Cash: {gameState.cash} | Valuation: {gameState.valuation}</Text>
+                      <Text style={styles.devMenuStateText}>Morale: {gameState.morale} | Market: {gameState.market}</Text>
+                      <Text style={styles.devMenuStateText}>Innovation: {gameState.innovation}</Text>
+                    </View>
+
+                    {/* Metadata */}
+                    <View style={styles.devMenuStateGroup}>
+                      <Text style={styles.devMenuStateGroupTitle}>Metadata</Text>
+                      <Text style={styles.devMenuStateText}>Turn: {gameState.turn} | Time Points: {gameState.timePoints}</Text>
+                      <Text style={styles.devMenuStateText}>Session: {gameState.sessionCount}</Text>
+                    </View>
+
+                    {/* Momentum (Hidden State) */}
+                    <View style={styles.devMenuStateGroup}>
+                      <Text style={styles.devMenuStateGroupTitle}>Momentum (Hidden)</Text>
+                      <Text style={styles.devMenuStateText}>
+                        Cash: {gameState.hidden.momentum.cash > 0 ? '+' : ''}{gameState.hidden.momentum.cash} | 
+                        Val: {gameState.hidden.momentum.valuation > 0 ? '+' : ''}{gameState.hidden.momentum.valuation}
+                      </Text>
+                      <Text style={styles.devMenuStateText}>
+                        Morale: {gameState.hidden.momentum.morale > 0 ? '+' : ''}{gameState.hidden.momentum.morale} | 
+                        Market: {gameState.hidden.momentum.market > 0 ? '+' : ''}{gameState.hidden.momentum.market}
+                      </Text>
+                      <Text style={styles.devMenuStateText}>
+                        Innovation: {gameState.hidden.momentum.innovation > 0 ? '+' : ''}{gameState.hidden.momentum.innovation}
+                      </Text>
+                    </View>
+
+                    {/* Commitments */}
+                    {gameState.hidden.commitments.size > 0 && (
+                      <View style={styles.devMenuStateGroup}>
+                        <Text style={styles.devMenuStateGroupTitle}>Active Commitments ({gameState.hidden.commitments.size})</Text>
+                        {Array.from(gameState.hidden.commitments).map((commitment) => (
+                          <Text key={commitment} style={styles.devMenuStateText}>• {commitment}</Text>
+                        ))}
+                      </View>
+                    )}
+
+                    {/* Characters */}
+                    {gameState.characters.length > 0 && (
+                      <View style={styles.devMenuStateGroup}>
+                        <Text style={styles.devMenuStateGroupTitle}>Characters ({gameState.characters.filter(c => c.isActive).length} active)</Text>
+                        {gameState.characters.filter(c => c.isActive).map((char) => (
+                          <Text key={char.id} style={styles.devMenuStateText}>
+                            {char.name} ({char.role}): {char.relationship > 0 ? '+' : ''}{char.relationship} - {char.emotion}
+                          </Text>
+                        ))}
+                      </View>
+                    )}
+
+                    {/* Pending Consequences */}
+                    {gameState.pendingConsequences.length > 0 && (
+                      <View style={styles.devMenuStateGroup}>
+                        <Text style={styles.devMenuStateGroupTitle}>Pending Consequences ({gameState.pendingConsequences.length})</Text>
+                        {gameState.pendingConsequences.map((pc, idx) => (
+                          <Text key={idx} style={styles.devMenuStateText}>
+                            {pc.scenarioId} - Turn {pc.appearsAtTurn} ({Math.round(pc.probability * 100)}%)
+                          </Text>
+                        ))}
+                      </View>
+                    )}
+
+                    {/* Milestones */}
+                    {gameState.milestonesAchieved.length > 0 && (
+                      <View style={styles.devMenuStateGroup}>
+                        <Text style={styles.devMenuStateGroupTitle}>Milestones ({gameState.milestonesAchieved.length})</Text>
+                        {gameState.milestonesAchieved.slice(-5).map((milestone) => (
+                          <Text key={milestone.id} style={styles.devMenuStateText}>
+                            🏆 {milestone.title} (Turn {milestone.achievedAtTurn})
+                          </Text>
+                        ))}
+                      </View>
+                    )}
+
+                    {/* Recent Decisions */}
+                    {gameState.decisionHistory.length > 0 && (
+                      <View style={styles.devMenuStateGroup}>
+                        <Text style={styles.devMenuStateGroupTitle}>Recent Decisions</Text>
+                        {gameState.decisionHistory.slice(-3).map((decision, idx) => (
+                          <Text key={idx} style={styles.devMenuStateText}>
+                            Turn {decision.turn}: {decision.scenarioId} → Option {decision.choice}
+                          </Text>
+                        ))}
+                      </View>
+                    )}
+
+                    {/* Decision Patterns */}
+                    <View style={styles.devMenuStateGroup}>
+                      <Text style={styles.devMenuStateGroupTitle}>Decision Patterns</Text>
+                      <Text style={styles.devMenuStateText}>
+                        Risk Tolerance: {gameState.hidden.decisionPatterns.riskTolerance}
+                      </Text>
+                      <Text style={styles.devMenuStateText}>
+                        Avg Deliberation: {gameState.hidden.decisionPatterns.avgDeliberationTime.toFixed(1)} time points
+                      </Text>
+                      <Text style={styles.devMenuStateText}>
+                        Fast Decisions: {gameState.hidden.decisionPatterns.fastDecisions}
+                      </Text>
+                    </View>
+                  </View>
+
+                  {/* Card Categories */}
+                  <Text style={styles.devMenuSectionTitle}>🎴 Card Browser</Text>
+                  
+                  <TouchableOpacity 
+                    style={styles.devMenuCategoryButton}
+                    onPress={() => setDevMenuCategory('scenarios')}
+                  >
+                    <Text style={styles.devMenuCategoryTitle}>📋 Regular Scenarios</Text>
+                    <Text style={styles.devMenuCategoryCount}>{regularScenarios.length} cards</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity 
+                    style={styles.devMenuCategoryButton}
+                    onPress={() => setDevMenuCategory('characters')}
+                  >
+                    <Text style={styles.devMenuCategoryTitle}>👤 Character Cards</Text>
+                    <Text style={styles.devMenuCategoryCount}>{characterScenarios.length} cards</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity 
+                    style={styles.devMenuCategoryButton}
+                    onPress={() => setDevMenuCategory('milestones')}
+                  >
+                    <Text style={styles.devMenuCategoryTitle}>🏆 Milestone Cards</Text>
+                    <Text style={styles.devMenuCategoryCount}>{allMilestoneCards.length} cards</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity 
+                    style={styles.devMenuCategoryButton}
+                    onPress={() => setDevMenuCategory('crises')}
+                  >
+                    <Text style={styles.devMenuCategoryTitle}>⚠️ Crisis Cards</Text>
+                    <Text style={styles.devMenuCategoryCount}>{allCrisisCards.length} cards</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity 
+                    style={styles.devMenuCategoryButton}
+                    onPress={() => setDevMenuCategory('hiring')}
+                  >
+                    <Text style={styles.devMenuCategoryTitle}>👔 Hiring Cards</Text>
+                    <Text style={styles.devMenuCategoryCount}>{hiringScenarios.length} cards</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                // Card list for selected category
+                <View style={styles.devMenuCardList}>
+                  {(devMenuCategory === 'scenarios' ? regularScenarios :
+                    devMenuCategory === 'characters' ? characterScenarios :
+                    devMenuCategory === 'milestones' ? allMilestoneCards :
+                    devMenuCategory === 'crises' ? allCrisisCards :
+                    hiringScenarios
+                  ).map((scenario) => (
+                    <TouchableOpacity 
+                      key={scenario.id}
+                      style={styles.devMenuCardItem}
+                      onPress={() => previewCard(scenario)}
+                    >
+                      <Text style={styles.devMenuCardTitle}>{scenario.title}</Text>
+                      <Text style={styles.devMenuCardId}>{scenario.id}</Text>
+                      <Text style={styles.devMenuCardDesc} numberOfLines={2}>
+                        {scenario.description}
+                      </Text>
+                      {scenario.timeLimit && (
+                        <Text style={styles.devMenuCardTimer}>⏱️ {scenario.timeLimit}s timer</Text>
+                      )}
+                      {(scenario.optionA.hiresCharacter || scenario.optionB.hiresCharacter) && (
+                        <View style={styles.devMenuCardHiringContainer}>
+                          {scenario.optionA.hiresCharacter && (
+                            <Text style={styles.devMenuCardHiring}>
+                              👔 Option A hires {scenario.optionA.hiresCharacter.replace(/_/g, ' ')}
+                            </Text>
+                          )}
+                          {scenario.optionB.hiresCharacter && (
+                            <Text style={styles.devMenuCardHiring}>
+                              👔 Option B hires {scenario.optionB.hiresCharacter.replace(/_/g, ' ')}
+                            </Text>
+                          )}
+                        </View>
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
       )}
     </SafeAreaView>
   );
@@ -1665,6 +2203,22 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#0a0a0a',
   },
+  devModeIndicator: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: '#ff6b00',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+    zIndex: 1000,
+  },
+  devModeText: {
+    fontFamily: fonts.bold,
+    fontSize: 10,
+    color: '#ffffff',
+    fontWeight: '700',
+  },
   header: {
     paddingHorizontal: 20,
     paddingTop: 12,
@@ -1675,15 +2229,33 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-end',
   },
+  statsRowCompact: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
+    gap: 12,
+  },
   statContainer: {
     alignItems: 'center',
     gap: 12,
     width: 64,
     maxWidth: 64,
   },
+  statContainerCompact: {
+    alignItems: 'center',
+    gap: 12,
+    width: 48,
+    maxWidth: 48,
+  },
   statIconBox: {
     width: 64,
     height: 64,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  statIconBoxCompact: {
+    width: 48,
+    height: 48,
     position: 'relative',
     overflow: 'hidden',
   },
@@ -1704,38 +2276,61 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 16,
   },
+  statIconWrapperCompact: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 12,
+  },
   statLabel: {
     fontFamily: fonts.regular,
-    fontSize: 10,
-    color: '#a3a3a3',
+    fontSize: 9,
+    color: '#737373',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  statLabelCompact: {
+    fontFamily: fonts.regular,
+    fontSize: 8.5,
+    color: '#737373',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    textAlign: 'center',
   },
   mainContent: {
     flex: 1,
     paddingHorizontal: 20,
     paddingTop: 12,
-    overflow: 'hidden',
+    overflow: 'visible',
+    zIndex: 10,
   },
   // Card View
   cardContainer: {
     ...StyleSheet.absoluteFillObject,
     paddingHorizontal: 20,
     paddingTop: 12,
+    zIndex: 10,
   },
   cardAnimated: {
     flex: 1,
     width: '100%',
   },
   card: {
-    backgroundColor: '#262626',
+    backgroundColor: '#171717',
     width: '100%',
     flex: 1,
     position: 'relative',
     overflow: 'hidden',
+    // Base shadow - will be enhanced during drag
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 25 },
-    shadowOpacity: 0.25,
-    shadowRadius: 50,
-    elevation: 25,
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.15,
+    shadowRadius: 15,
+    elevation: 10,
   },
   swipeIndicatorBar: {
     position: 'absolute',
@@ -1758,9 +2353,10 @@ const styles = StyleSheet.create({
   },
   swipeIndicatorText: {
     fontFamily: fonts.bold,
-    fontSize: 18,
+    fontSize: 14,
     color: '#0a0a0a',
     maxWidth: 220,
+    lineHeight: 20,
   },
   swipeTextRight: {
     textAlign: 'right',
@@ -1772,24 +2368,32 @@ const styles = StyleSheet.create({
   },
   cardContent: {
     flex: 1,
+    flexDirection: 'column',
+    zIndex: 1,
+  },
+  cardTopContent: {
+    flex: 1,
     padding: 32,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
-    zIndex: 1,
+  },
+  cardTimerContainer: {
+    width: '100%',
   },
   cardTitle: {
     fontFamily: fonts.bold,
-    fontSize: 24,
+    fontSize: 20,
     color: '#fafafa',
     textAlign: 'center',
+    letterSpacing: 0,
   },
   cardDescription: {
     fontFamily: fonts.regular,
-    fontSize: 16,
+    fontSize: 14,
     color: '#a3a3a3',
     textAlign: 'center',
-    lineHeight: 24,
+    lineHeight: 21,
   },
   swipeUpHint: {
     position: 'absolute',
@@ -1799,10 +2403,10 @@ const styles = StyleSheet.create({
   },
   swipeUpText: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: 10,
     color: '#525252',
     textTransform: 'uppercase',
-    letterSpacing: 1,
+    letterSpacing: 1.5,
   },
   // Think View
   thinkContainer: {
@@ -1816,9 +2420,10 @@ const styles = StyleSheet.create({
   },
   collapsedTitle: {
     fontFamily: fonts.medium,
-    fontSize: 15,
+    fontSize: 13,
     color: '#fafafa',
     textAlign: 'center',
+    letterSpacing: 0,
   },
   thinkScrollView: {
     flex: 1,
@@ -1836,16 +2441,18 @@ const styles = StyleSheet.create({
   },
   thinkSectionTitle: {
     fontFamily: fonts.medium,
-    fontSize: 15,
+    fontSize: 12,
     color: '#fafafa',
-    lineHeight: 22.5,
+    lineHeight: 18,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   thinkSectionText: {
     fontFamily: fonts.regular,
     fontWeight: '400',
-    fontSize: 15,
+    fontSize: 14,
     color: '#a3a3a3',
-    lineHeight: 22.5,
+    lineHeight: 21,
   },
   subPanelContent: {
     marginTop: 24,
@@ -1866,12 +2473,14 @@ const styles = StyleSheet.create({
   loadingText: {
     fontFamily: fonts.medium,
     color: '#737373',
-    fontSize: 14,
+    fontSize: 12,
+    letterSpacing: 0.5,
   },
   // Bottom Buttons
   bottomButtonsContainer: {
     height: 144,
     position: 'relative',
+    zIndex: 1,
   },
   bottomButtonsAbsolute: {
     position: 'absolute',
@@ -1887,7 +2496,12 @@ const styles = StyleSheet.create({
   },
   decisionButton: {
     flex: 1,
-    backgroundColor: '#171717',
+    backgroundColor: '#0a0a0a',
+    borderTopWidth: 2,
+    borderLeftWidth: 2,
+    borderRightWidth: 2,
+    borderBottomWidth: 6,
+    borderColor: '#2E2E2E',
     height: 120,
     alignItems: 'center',
     justifyContent: 'center',
@@ -1895,18 +2509,17 @@ const styles = StyleSheet.create({
     paddingVertical: 24,
   },
   decisionButtonPressed: {
-    backgroundColor: '#ffffff',
+    borderBottomWidth: 2,
+    borderColor: '#2E2E2E',
+    transform: [{ translateY: 4 }],
   },
   decisionButtonText: {
     fontFamily: fonts.bold,
-    fontSize: 16,
+    fontSize: 14,
     color: '#ffffff',
     textAlign: 'center',
-    lineHeight: 22,
+    lineHeight: 20,
     flexShrink: 1,
-  },
-  decisionButtonTextPressed: {
-    color: '#171717',
   },
   deliberationRow: {
     flexDirection: 'row',
@@ -1914,20 +2527,32 @@ const styles = StyleSheet.create({
   },
   deliberationButton: {
     flex: 1,
-    backgroundColor: '#262626',
+    backgroundColor: '#0a0a0a',
+    borderTopWidth: 2,
+    borderLeftWidth: 2,
+    borderRightWidth: 2,
+    borderBottomWidth: 6,
+    borderColor: '#2E2E2E',
     height: 120,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
-    overflow: 'hidden',
   },
   deliberationButtonActive: {
-    backgroundColor: '#333333',
+    backgroundColor: '#0a0a0a',
+    borderColor: '#2E2E2E',
+  },
+  deliberationButtonPressed: {
+    borderBottomWidth: 2,
+    borderColor: '#2E2E2E',
+    transform: [{ translateY: 4 }],
   },
   deliberationText: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: 11,
     color: '#fafafa',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   // Result - Cinematic black screen with centered text
   resultOverlay: {
@@ -1939,10 +2564,10 @@ const styles = StyleSheet.create({
   },
   resultText: {
     fontFamily: fonts.regular,
-    fontSize: 20,
+    fontSize: 16,
     color: '#fafafa',
     textAlign: 'center',
-    lineHeight: 32,
+    lineHeight: 24,
   },
   // Game Over
   gameOverScrollContent: {
@@ -1963,23 +2588,26 @@ const styles = StyleSheet.create({
   },
   gameOverTitle: {
     fontFamily: fonts.bold,
-    fontSize: 28,
+    fontSize: 24,
     color: '#fafafa',
     textAlign: 'center',
+    letterSpacing: 0,
   },
   gameOverSubtitle: {
     fontFamily: fonts.regular,
-    fontSize: 13,
+    fontSize: 11,
     color: '#525252',
     textAlign: 'center',
     marginTop: -12,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   gameOverText: {
     fontFamily: fonts.regular,
-    fontSize: 16,
+    fontSize: 14,
     color: '#a3a3a3',
     textAlign: 'center',
-    lineHeight: 24,
+    lineHeight: 21,
   },
   gameOverStats: {
     marginTop: 8,
@@ -1989,8 +2617,10 @@ const styles = StyleSheet.create({
   },
   gameOverMilestonesTitle: {
     fontFamily: fonts.medium,
-    fontSize: 14,
+    fontSize: 11,
     color: '#a3a3a3',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   milestonesGrid: {
     flexDirection: 'row',
@@ -1998,15 +2628,15 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   gameOverMilestoneBadge: {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: '#171717',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: '#262626',
   },
   gameOverMilestoneTitle: {
     fontFamily: fonts.medium,
-    fontSize: 12,
+    fontSize: 11,
     color: '#fafafa',
   },
   gameOverNarrative: {
@@ -2014,17 +2644,21 @@ const styles = StyleSheet.create({
   },
   gameOverNarrativeTitle: {
     fontFamily: fonts.medium,
-    fontSize: 14,
+    fontSize: 11,
     color: '#a3a3a3',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   gameOverNarrativeBeat: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: 11,
     color: '#737373',
-    lineHeight: 18,
+    lineHeight: 16.5,
   },
   playAgainButton: {
     backgroundColor: '#fafafa',
+    borderWidth: 1,
+    borderColor: '#fafafa',
     paddingVertical: 16,
     alignItems: 'center',
     marginTop: 8,
@@ -2032,7 +2666,9 @@ const styles = StyleSheet.create({
   playAgainText: {
     fontFamily: fonts.semibold,
     color: '#0a0a0a',
-    fontSize: 14,
+    fontSize: 12,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   // Loading Screen
   loadingScreen: {
@@ -2044,14 +2680,15 @@ const styles = StyleSheet.create({
   loadingScreenText: {
     fontFamily: fonts.medium,
     color: '#737373',
-    fontSize: 16,
+    fontSize: 14,
+    letterSpacing: 0.5,
   },
   // Startup Dialog
   startupContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    padding: 20,
+    padding: 32,
   },
   startupCard: {
     width: '100%',
@@ -2061,15 +2698,19 @@ const styles = StyleSheet.create({
   },
   startupTitle: {
     fontFamily: fonts.bold,
-    fontSize: 28,
+    fontSize: 24,
     color: '#fafafa',
     textAlign: 'center',
+    letterSpacing: 0,
+    marginBottom: -8,
   },
   startupSubtitle: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: 11,
     color: '#737373',
     textAlign: 'center',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   startupStats: {
     marginTop: 8,
@@ -2080,85 +2721,35 @@ const styles = StyleSheet.create({
   },
   continueButton: {
     backgroundColor: '#fafafa',
+    borderWidth: 1,
+    borderColor: '#fafafa',
     paddingVertical: 18,
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 10,
   },
   continueButtonText: {
     fontFamily: fonts.semibold,
     color: '#0a0a0a',
-    fontSize: 16,
+    fontSize: 13,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   newGameButton: {
-    backgroundColor: '#262626',
-    paddingVertical: 16,
+    backgroundColor: '#171717',
+    borderWidth: 1,
+    borderColor: '#262626',
+    paddingVertical: 18,
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 8,
   },
   newGameButtonText: {
     fontFamily: fonts.medium,
     color: '#fafafa',
-    fontSize: 14,
-  },
-  // Session Summary Modal
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.9)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  summaryCard: {
-    width: '100%',
-    backgroundColor: '#171717',
-    padding: 28,
-    gap: 20,
-  },
-  summaryTitle: {
-    fontFamily: fonts.bold,
-    fontSize: 24,
-    color: '#fafafa',
-    textAlign: 'center',
-  },
-  summarySubtitle: {
-    fontFamily: fonts.regular,
-    fontSize: 14,
-    color: '#737373',
-    textAlign: 'center',
-  },
-  narrativeSection: {
-    gap: 8,
-    paddingVertical: 8,
-  },
-  narrativeSectionTitle: {
-    fontFamily: fonts.medium,
-    fontSize: 14,
-    color: '#a3a3a3',
-    marginBottom: 4,
-  },
-  narrativeBeat: {
-    fontFamily: fonts.regular,
-    fontSize: 13,
-    color: '#737373',
-    lineHeight: 20,
-  },
-  summaryStats: {
-    marginTop: 4,
-  },
-  dismissButton: {
-    backgroundColor: '#fafafa',
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  dismissButtonText: {
-    fontFamily: fonts.semibold,
-    color: '#0a0a0a',
-    fontSize: 14,
+    fontSize: 12,
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   // Preset Details
   presetDetails: {
@@ -2170,9 +2761,10 @@ const styles = StyleSheet.create({
   },
   noDetailsText: {
     fontFamily: fonts.regular,
-    fontSize: 14,
+    fontSize: 13,
     color: '#525252',
     textAlign: 'center',
+    lineHeight: 19.5,
   },
   // AI Think Content
   aiThinkContent: {
@@ -2186,10 +2778,10 @@ const styles = StyleSheet.create({
   },
   aiThinkLabel: {
     fontFamily: fonts.semibold,
-    fontSize: 12,
+    fontSize: 10,
     color: '#737373',
     textTransform: 'uppercase',
-    letterSpacing: 1,
+    letterSpacing: 1.5,
   },
   // Milestone celebration
   milestoneContainer: {
@@ -2197,23 +2789,166 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   milestoneBadge: {
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: '#171717',
     paddingHorizontal: 20,
     paddingVertical: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
     alignItems: 'center',
     gap: 4,
   },
   milestoneTitle: {
     fontFamily: fonts.bold,
-    fontSize: 14,
+    fontSize: 13,
     color: '#fafafa',
   },
   milestoneDescription: {
     fontFamily: fonts.regular,
-    fontSize: 12,
+    fontSize: 11,
     color: '#a3a3a3',
     textAlign: 'center',
+    lineHeight: 16.5,
+  },
+  // Developer Menu Styles
+  devMenuOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.85)',
+    justifyContent: 'flex-end',
+  },
+  devMenuContainer: {
+    backgroundColor: '#171717',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: SCREEN_HEIGHT * 0.8,
+    paddingBottom: 40,
+  },
+  devMenuHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#262626',
+  },
+  devMenuTitle: {
+    fontFamily: fonts.bold,
+    fontSize: 18,
+    color: '#fafafa',
+  },
+  devMenuCloseButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  devMenuCloseText: {
+    fontFamily: fonts.medium,
+    fontSize: 14,
+    color: '#737373',
+  },
+  devMenuScroll: {
+    paddingHorizontal: 20,
+    paddingTop: 16,
+  },
+  devMenuCategories: {
+    gap: 12,
+    paddingBottom: 20,
+  },
+  devMenuSectionTitle: {
+    fontFamily: fonts.bold,
+    fontSize: 14,
+    color: '#737373',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
+    marginTop: 20,
+    marginBottom: 8,
+  },
+  devMenuStateSection: {
+    backgroundColor: '#0a0a0a',
+    borderWidth: 1,
+    borderColor: '#2E2E2E',
+    padding: 16,
+    gap: 16,
+    marginBottom: 8,
+  },
+  devMenuStateTitle: {
+    fontFamily: fonts.bold,
+    fontSize: 16,
+    color: '#fafafa',
+    marginBottom: 4,
+  },
+  devMenuStateGroup: {
+    gap: 4,
+  },
+  devMenuStateGroupTitle: {
+    fontFamily: fonts.semibold,
+    fontSize: 11,
+    color: '#a3a3a3',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    marginBottom: 4,
+  },
+  devMenuStateText: {
+    fontFamily: fonts.regular,
+    fontSize: 11,
+    color: '#737373',
+    lineHeight: 16.5,
+  },
+  devMenuCategoryButton: {
+    backgroundColor: '#0a0a0a',
+    borderWidth: 1,
+    borderColor: '#2E2E2E',
+    padding: 20,
+    gap: 4,
+  },
+  devMenuCategoryTitle: {
+    fontFamily: fonts.semibold,
+    fontSize: 16,
+    color: '#fafafa',
+  },
+  devMenuCategoryCount: {
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    color: '#737373',
+  },
+  devMenuCardList: {
+    gap: 12,
+    paddingBottom: 20,
+  },
+  devMenuCardItem: {
+    backgroundColor: '#0a0a0a',
+    borderWidth: 1,
+    borderColor: '#2E2E2E',
+    padding: 16,
+    gap: 4,
+  },
+  devMenuCardTitle: {
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    color: '#fafafa',
+  },
+  devMenuCardId: {
+    fontFamily: fonts.regular,
+    fontSize: 10,
+    color: '#525252',
+    marginBottom: 4,
+  },
+  devMenuCardDesc: {
+    fontFamily: fonts.regular,
+    fontSize: 12,
+    color: '#a3a3a3',
+    lineHeight: 18,
+  },
+  devMenuCardTimer: {
+    fontFamily: fonts.medium,
+    fontSize: 11,
+    color: '#ef4444',
+    marginTop: 8,
+  },
+  devMenuCardHiringContainer: {
+    marginTop: 8,
+    gap: 4,
+  },
+  devMenuCardHiring: {
+    fontFamily: fonts.regular,
+    fontSize: 10,
+    color: '#22c55e',
   },
 });

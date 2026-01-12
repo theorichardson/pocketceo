@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { TrendingUp, DollarSign, Users, Lightbulb, Target, AlertCircle, Clock, Brain, MessageSquare, Zap, ChevronUp } from 'lucide-react';
 import type { GameState, Scenario } from '../engine/types';
 import { createInitialGameState, selectNextScenario, processDecision } from '../engine/gameEngine';
-import { scenarioLibrary } from '../engine/scenarios';
+import { allScenarios } from '../engine/scenarios';
+import CharacterRelationshipBar from './CharacterRelationshipBar';
 
 type ActivePanel = 'context' | 'simulation' | 'advisors' | null;
 
@@ -23,13 +24,17 @@ const CEOGame: React.FC = () => {
 
   // Swipe card state
   const [dragX, setDragX] = useState(0);
+  const [dragY, setDragY] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [cardExiting, setCardExiting] = useState<'left' | 'right' | null>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const startXRef = useRef(0);
+  const startYRef = useRef(0);
 
   const SWIPE_THRESHOLD = 80;
+  const GRAVITY_STRENGTH = 0.15; // How much the card is pulled back to center
+  const MAX_Y_OFFSET = 50; // Maximum pixels the card can move up or down
 
   useEffect(() => { 
     selectNewScenario(); 
@@ -41,29 +46,66 @@ const CEOGame: React.FC = () => {
     }
   }, [activePanel]);
 
-  const selectNewScenario = () => {
-    const scenario = selectNextScenario(gameState, scenarioLibrary);
+  const selectNewScenario = (updatedState?: GameState) => {
+    // Use the provided updated state if available, otherwise use current gameState
+    const stateToUse = updatedState || gameState;
+    
+    // Check if all scenarios have been exhausted (player has seen everything!)
+    const uniqueScenariosPlayed = new Set(stateToUse.scenarioHistory.map(h => h.scenarioId)).size;
+    if (uniqueScenariosPlayed >= allScenarios.length) {
+      // Player has seen all scenarios - trigger ultimate victory!
+      const victoryState = {
+        ...stateToUse,
+        victory: true,
+        exitType: 'legendary_ceo' as const,
+      };
+      setGameState(victoryState);
+      setResultText('👑 LEGENDARY CEO! You\'ve navigated every challenge and seen it all!');
+      setShowResult(true);
+      return;
+    }
+    
+    const scenario = selectNextScenario(stateToUse, allScenarios);
     setCurrentScenario(scenario);
     setShowResult(false);
     setContextContent('');
     setSimulationResults('');
     setAdvisorsContent('');
     setCompetitorCountdown(scenario.urgency);
-    setActualTimePoints(gameState.timePoints);
+    setActualTimePoints(stateToUse.timePoints);
     setCardExiting(null);
     setDragX(0);
+    setDragY(0);
     setActivePanel(null);
   };
 
-  const handleDragStart = useCallback((clientX: number) => {
+  const handleDragStart = useCallback((clientX: number, clientY: number) => {
     setIsDragging(true);
     startXRef.current = clientX;
+    startYRef.current = clientY;
   }, []);
 
-  const handleDragMove = useCallback((clientX: number) => {
+  const handleDragMove = useCallback((clientX: number, clientY: number) => {
     if (!isDragging) return;
     const deltaX = clientX - startXRef.current;
-    setDragX(deltaX);
+    const deltaY = clientY - startYRef.current;
+    
+    // Apply gravity/resistance - the further from center, the more it pulls back
+    const resistanceX = deltaX * (1 - GRAVITY_STRENGTH);
+    
+    // Progressive Y-axis resistance: gets stickier as you move away from center
+    // Uses an exponential decay function to create increasing resistance
+    const rawY = deltaY * (1 - GRAVITY_STRENGTH);
+    const absY = Math.abs(rawY);
+    const sign = rawY >= 0 ? 1 : -1;
+    
+    // Apply exponential resistance curve - approaches MAX_Y_OFFSET asymptotically
+    // As you pull further, the resistance increases exponentially
+    const resistanceFactor = 1 - Math.exp(-absY / (MAX_Y_OFFSET * 0.6));
+    const stickyY = sign * MAX_Y_OFFSET * resistanceFactor;
+    
+    setDragX(resistanceX);
+    setDragY(stickyY);
   }, [isDragging]);
 
   const handleDragEnd = useCallback(() => {
@@ -78,17 +120,19 @@ const CEOGame: React.FC = () => {
         makeDecision(direction === 'left' ? 'A' : 'B');
       }, 300);
     } else {
+      // Spring back to center
       setDragX(0);
+      setDragY(0);
     }
   }, [isDragging, dragX]);
 
   const onMouseDown = (e: React.MouseEvent) => {
     e.preventDefault();
-    handleDragStart(e.clientX);
+    handleDragStart(e.clientX, e.clientY);
   };
 
   const onMouseMove = useCallback((e: MouseEvent) => {
-    handleDragMove(e.clientX);
+    handleDragMove(e.clientX, e.clientY);
   }, [handleDragMove]);
 
   const onMouseUp = useCallback(() => {
@@ -96,11 +140,11 @@ const CEOGame: React.FC = () => {
   }, [handleDragEnd]);
 
   const onTouchStart = (e: React.TouchEvent) => {
-    handleDragStart(e.touches[0].clientX);
+    handleDragStart(e.touches[0].clientX, e.touches[0].clientY);
   };
 
   const onTouchMove = (e: React.TouchEvent) => {
-    handleDragMove(e.touches[0].clientX);
+    handleDragMove(e.touches[0].clientX, e.touches[0].clientY);
   };
 
   const onTouchEnd = () => {
@@ -409,7 +453,8 @@ const CEOGame: React.FC = () => {
     setActualTimePoints(newState.timePoints);
     
     if (!newState.gameOver && !newState.victory) {
-      setTimeout(() => selectNewScenario(), 2500);
+      // Pass the updated state to ensure we don't select the same scenario again
+      setTimeout(() => selectNewScenario(newState), 2500);
     }
   };
 
@@ -460,11 +505,20 @@ const CEOGame: React.FC = () => {
     const rotation = dragX * 0.04;
     const exitTransform = cardExiting 
       ? `translateX(${cardExiting === 'left' ? '-150%' : '150%'}) rotate(${cardExiting === 'left' ? -20 : 20}deg)`
-      : `translateX(${dragX}px) rotate(${rotation}deg)`;
+      : `translateX(${dragX}px) translateY(${dragY}px) rotate(${rotation}deg)`;
+    
+    // Calculate shadow intensity based on drag distance
+    const dragDistance = Math.sqrt(dragX * dragX + dragY * dragY);
+    const shadowIntensity = isDragging ? Math.min(dragDistance / 100, 1) : 0;
+    const shadowBlur = 20 + (shadowIntensity * 40);
+    const shadowOpacity = 0.15 + (shadowIntensity * 0.25);
     
     return {
       transform: exitTransform,
-      transition: isDragging ? 'none' : 'transform 0.3s ease-out',
+      transition: isDragging ? 'none' : 'transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease-out',
+      boxShadow: `0 ${10 + shadowIntensity * 30}px ${shadowBlur}px rgba(0, 0, 0, ${shadowOpacity})`,
+      position: 'relative' as const,
+      zIndex: isDragging ? 100 : 10,
     };
   };
 
@@ -589,6 +643,11 @@ const CEOGame: React.FC = () => {
             <StatIcon icon={Target} label="Market" value={gameState.market} />
             <StatIcon icon={Lightbulb} label="Ideas" value={gameState.innovation} />
           </div>
+
+          {/* Character Relationships */}
+          <div className="mt-4">
+            <CharacterRelationshipBar characters={gameState.characters} />
+          </div>
         </div>
       </header>
 
@@ -604,7 +663,7 @@ const CEOGame: React.FC = () => {
         >
           {currentScenario && !showResult && (
             <>
-              <div className="w-full max-w-md relative">
+              <div className="w-full max-w-md relative" style={{ zIndex: 10 }}>
                 {/* Left option */}
                 <div 
                   className="absolute -left-1 top-1/2 -translate-y-1/2 -translate-x-full max-w-[130px] transition-all pointer-events-none z-10"
@@ -634,7 +693,7 @@ const CEOGame: React.FC = () => {
                 {/* Card */}
                 <div
                   ref={cardRef}
-                  className="cursor-grab active:cursor-grabbing select-none"
+                  className="cursor-grab active:cursor-grabbing select-none relative"
                   style={getSwipeStyles()}
                   onMouseDown={onMouseDown}
                   onTouchStart={onTouchStart}
@@ -760,7 +819,7 @@ const CEOGame: React.FC = () => {
 
       {/* Decision buttons - fixed at bottom */}
       {currentScenario && !showResult && (
-        <footer className="flex-shrink-0 p-4 border-t border-neutral-900">
+        <footer className="flex-shrink-0 p-4 border-t border-neutral-900 relative" style={{ zIndex: 1 }}>
           <div className="max-w-md mx-auto flex gap-3">
             <button 
               onClick={() => handleButtonDecision('A')}

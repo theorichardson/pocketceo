@@ -1,4 +1,6 @@
 import type { Scenario } from './types';
+import { characterScenarios } from './characterScenarios';
+import { allEventCards } from './eventCards';
 
 /**
  * Curated scenario library with consequence chains
@@ -228,8 +230,9 @@ export const scenarioLibrary: Scenario[] = [
     urgency: 3,
     competitorAction: "Competitor launching aggressive expansion",
     triggers: {
-      requiresAbsentCommitments: ["has_vc_backing"],
-      pillarConditions: { market: { max: 60 } }
+      requiresAbsentCommitments: ["has_vc_backing", "fundraising_mode"], // Only if truly bootstrapped
+      pillarConditions: { market: { max: 60 } },
+      minTurn: 6 // Pushed later to avoid conflict
     },
     details: {
       background: "TechCrunch broke the news this morning: your direct competitor raised $100M from Andreessen Horowitz. They're already posting job ads targeting your best engineers, and customers are asking about your funding status.",
@@ -326,6 +329,9 @@ export const scenarioLibrary: Scenario[] = [
     urgency: 1,
     competitorAction: "Negative reviews trending",
     repeatable: true,
+    isEventCard: true,
+    eventCardType: 'crisis',
+    timeLimit: 12,
     triggers: {
       probability: 1.0
     },
@@ -469,6 +475,9 @@ export const scenarioLibrary: Scenario[] = [
     title: "Team Reinvigorated",
     description: "After rest period, team returns with renewed energy and creative ideas.",
     urgency: 4,
+    isEventCard: true,
+    eventCardType: 'milestone',
+    celebrationType: 'team_milestone',
     triggers: {
       probability: 1.0
     },
@@ -659,6 +668,9 @@ export const scenarioLibrary: Scenario[] = [
     urgency: 1,
     competitorAction: "Customer trust at stake",
     repeatable: true,
+    isEventCard: true,
+    eventCardType: 'crisis',
+    timeLimit: 10,
     triggers: {
       minTurn: 5,
       probability: 0.8
@@ -713,6 +725,9 @@ export const scenarioLibrary: Scenario[] = [
     urgency: 1,
     competitorAction: "Bankruptcy looming",
     repeatable: true,
+    isEventCard: true,
+    eventCardType: 'crisis',
+    timeLimit: 15,
     triggers: {
       pillarConditions: { cash: { max: 25 } },
       probability: 3.0
@@ -799,6 +814,9 @@ export const scenarioLibrary: Scenario[] = [
     description: "Your biggest customer (25% of revenue) is churning. They cite product gaps.",
     urgency: 1,
     competitorAction: "Revenue hit imminent",
+    isEventCard: true,
+    eventCardType: 'crisis',
+    timeLimit: 15,
     triggers: {
       minTurn: 5,
       pillarConditions: { market: { max: 50 } },
@@ -1022,12 +1040,12 @@ export const scenarioLibrary: Scenario[] = [
   {
     id: "vp_engineering_hire",
     title: "VP Engineering Search",
-    description: "Growing team needs a VP of Engineering. Two candidates: ex-FAANG manager or technical co-founder from failed startup.",
+    description: "Your 25-person engineering team needs leadership. Two finalists: Dr. Michelle Park (ex-Google, PhD in CS, builds robust systems with process) vs Jake Morrison (CTO at failed startup, shipped 3 pivots in 2 years, moves fast).",
     urgency: 3,
     details: {
-      background: "Your engineering team has grown to 25 people and needs experienced leadership. Two strong candidates: an ex-FAANG manager with proven process skills, or a technical co-founder from a failed startup.",
-      considerations: "• FAANG experience brings process and scale but risks bureaucracy\n• Startup veteran brings scrappiness and speed but lacks scale experience  \n• Cultural fit will determine success either way",
-      tradeoff: "Process expertise vs. startup scrappiness."
+      background: "After months of searching, these two candidates represent fundamentally different engineering philosophies. Michelle brings Google-level process and quality. Jake brings startup speed and scrappiness.",
+      considerations: "• Michelle brings process and quality but may slow velocity\n• Jake brings speed and scrappiness but risks technical debt\n• This person will shape engineering culture for years",
+      tradeoff: "Process expertise vs. startup velocity."
     },
     triggers: {
       minTurn: 10,
@@ -1035,14 +1053,142 @@ export const scenarioLibrary: Scenario[] = [
       probability: 1.2
     },
     optionA: {
-      text: "Hire ex-FAANG manager",
+      text: "Hire Dr. Michelle Park",
       effects: { cash: -15, valuation: 10, morale: -5, market: 5, innovation: -5 },
-      outcome: "Process improves. Some engineers feel stifled by new bureaucracy."
+      outcome: "Michelle's process-driven approach improves quality. Some engineers chafe at new structure.",
+      hiresCharacter: "michelle_park_vp_eng",
+      createsCommitment: "hired_vp_eng_process"
     },
     optionB: {
-      text: "Hire startup veteran",
+      text: "Hire Jake Morrison",
       effects: { cash: -10, valuation: 5, morale: 10, market: -5, innovation: 10 },
-      outcome: "Team energized. Board questions lack of big company experience."
+      outcome: "Jake's move-fast mentality energizes the team. Board questions lack of big company experience.",
+      hiresCharacter: "jake_morrison_vp_eng",
+      createsCommitment: "hired_vp_eng_velocity"
+    }
+  },
+
+  {
+    id: "cfo_hire",
+    title: "CFO Search",
+    description: "Board demands a CFO before next funding round. Two finalists: Robert Chen (ex-Deloitte, built financial controls at 3 IPOs, conservative) vs Priya Sharma (CFO at hypergrowth startup, doubled revenue in 18 months, aggressive).",
+    urgency: 3,
+    details: {
+      background: "Your board insists on financial leadership. Robert represents Big 4 discipline and risk management. Priya represents startup ambition and growth-at-all-costs mentality.",
+      considerations: "• Conservative CFO protects downside but may constrain growth\n• Growth-focused CFO enables scale but increases burn risk\n• Your CFO becomes your financial conscience for years",
+      tradeoff: "Financial safety vs. growth velocity."
+    },
+    triggers: {
+      minTurn: 8,
+      pillarConditions: { cash: { min: 50 }, valuation: { min: 60 } },
+      probability: 1.1
+    },
+    optionA: {
+      text: "Hire Robert Chen",
+      effects: { cash: 5, valuation: 5, morale: 0, market: -5, innovation: 0 },
+      outcome: "Robert implements strict financial controls. Growth teams feel constrained by new processes.",
+      hiresCharacter: "robert_chen_cfo",
+      createsCommitment: "hired_cfo_conservative"
+    },
+    optionB: {
+      text: "Hire Priya Sharma",
+      effects: { cash: -5, valuation: 10, morale: 5, market: 10, innovation: 5 },
+      outcome: "Priya pushes for aggressive expansion. Board loves the ambition. Burn rate increases.",
+      hiresCharacter: "priya_sharma_cfo",
+      createsCommitment: "hired_cfo_growth"
+    }
+  },
+
+  {
+    id: "vp_sales_hire",
+    title: "VP Sales Search",
+    description: "Revenue leadership needed. Two finalists: David Kumar (ex-Salesforce, closed $50M+ deals at Oracle, enterprise hunter) vs Lisa Rodriguez (built SMB machine at Atlassian, 1000+ customers, volume player).",
+    urgency: 3,
+    details: {
+      background: "Your sales motion needs executive leadership. David hunts whales with long sales cycles. Lisa builds self-serve engines with fast velocity.",
+      considerations: "• Enterprise deals are large but slow with long sales cycles\n• SMB revenue is fast but smaller with higher churn risk\n• Your sales DNA gets set by this hire",
+      tradeoff: "Enterprise whales vs. SMB volume."
+    },
+    triggers: {
+      minTurn: 7,
+      pillarConditions: { market: { min: 50 }, cash: { min: 40 } },
+      probability: 1.2
+    },
+    optionA: {
+      text: "Hire David Kumar",
+      effects: { cash: -10, valuation: 10, morale: 0, market: 5, innovation: -5 },
+      outcome: "David starts building enterprise sales machine. Pipeline grows but deals move slowly.",
+      hiresCharacter: "david_kumar_vp_sales",
+      createsCommitment: "hired_vp_sales_enterprise"
+    },
+    optionB: {
+      text: "Hire Lisa Rodriguez",
+      effects: { cash: 5, valuation: 5, morale: 5, market: 10, innovation: 0 },
+      outcome: "Lisa builds self-serve motion. Customer count explodes. Deal sizes stay small.",
+      hiresCharacter: "lisa_rodriguez_vp_sales",
+      createsCommitment: "hired_vp_sales_smb"
+    }
+  },
+
+  {
+    id: "vp_marketing_hire",
+    title: "VP Marketing Search",
+    description: "Growth leadership needed. Two finalists: Jordan Taylor (performance marketing expert, scaled 5 startups with paid acquisition, data-obsessed) vs Natasha Williams (built brand at Nike and Airbnb, long-term positioning focus).",
+    urgency: 3,
+    details: {
+      background: "Marketing needs strategic direction. Jordan drives immediate leads through paid channels. Natasha builds lasting brand equity over years.",
+      considerations: "• Performance marketing drives immediate leads but burns cash\n• Brand building takes years but creates lasting moats\n• Your market positioning gets defined by this choice",
+      tradeoff: "Performance marketing vs. brand building."
+    },
+    triggers: {
+      minTurn: 9,
+      pillarConditions: { market: { min: 45 }, valuation: { min: 55 } },
+      probability: 1.0
+    },
+    optionA: {
+      text: "Hire Jordan Taylor",
+      effects: { cash: -10, valuation: 5, morale: 0, market: 15, innovation: 5 },
+      outcome: "Jordan launches aggressive paid campaigns. Leads surge. CAC climbs steadily.",
+      hiresCharacter: "jordan_taylor_vp_marketing",
+      createsCommitment: "hired_vp_marketing_performance"
+    },
+    optionB: {
+      text: "Hire Natasha Williams",
+      effects: { cash: 0, valuation: 10, morale: 5, market: 5, innovation: 0 },
+      outcome: "Natasha starts building brand foundation. Long-term vision but slow initial results.",
+      hiresCharacter: "natasha_williams_vp_marketing",
+      createsCommitment: "hired_vp_marketing_brand"
+    }
+  },
+
+  {
+    id: "head_of_hr_hire",
+    title: "Head of HR Search",
+    description: "With 50+ employees, you need HR leadership. Two finalists: Samuel Okonkwo (built culture at Patagonia and Zappos, deeply people-first) vs Angela Zhao (scaled Netflix and Amazon teams to 500+, performance-driven and metrics-focused).",
+    urgency: 3,
+    details: {
+      background: "People operations needs executive leadership. Samuel prioritizes employee wellbeing and empathy. Angela prioritizes performance systems and accountability.",
+      considerations: "• People-first culture builds loyalty but may tolerate underperformance\n• Performance culture drives results but risks high turnover\n• This hire defines your company culture forever",
+      tradeoff: "Empathy-driven vs. performance-driven."
+    },
+    triggers: {
+      minTurn: 11,
+      pillarConditions: { morale: { min: 40 }, valuation: { min: 50 } },
+      probability: 1.0
+    },
+    optionA: {
+      text: "Hire Samuel Okonkwo",
+      effects: { cash: -5, valuation: 0, morale: 15, market: 0, innovation: 5 },
+      outcome: "Samuel focuses on employee wellbeing. Morale soars. Some managers want more accountability.",
+      hiresCharacter: "samuel_okonkwo_hr",
+      createsCommitment: "hired_hr_people_first"
+    },
+    optionB: {
+      text: "Hire Angela Zhao",
+      effects: { cash: 0, valuation: 10, morale: -5, market: 10, innovation: 0 },
+      outcome: "Angela implements OKRs and performance reviews. Results improve. Culture feels more corporate.",
+      hiresCharacter: "angela_zhao_hr",
+      createsCommitment: "hired_hr_performance"
     }
   },
 
@@ -2064,6 +2210,927 @@ export const scenarioLibrary: Scenario[] = [
       effects: { cash: -10, valuation: 5, morale: 10, market: 5, innovation: 10 },
       outcome: "Team rallied for another push. This is the crucible moment."
     }
+  },
+
+  // === HIRING CONSEQUENCE SCENARIOS ===
+  // Triggered by specific executive hires - show strengths and weaknesses
+
+  // Michelle Park (Process VP Eng) - Consequences
+  {
+    id: "michelle_rfc_slowdown",
+    title: "RFC Process Bottleneck",
+    description: "Michelle's new RFC process means a simple feature now takes 6 weeks. Engineers frustrated by bureaucracy.",
+    urgency: 3,
+    triggers: {
+      requiresCommitments: ["hired_vp_eng_process"],
+      minTurn: 3,
+      probability: 0.7
+    },
+    details: {
+      background: "Michelle implemented a formal RFC (Request for Comments) process for all technical changes. What used to take days now takes weeks. Engineers are grumbling about feeling like they work at a big company.",
+      considerations: "• Process ensures quality but can strangle velocity\n• Michelle was hired for this expertise\n• Team culture is at stake",
+      tradeoff: "Support her process vs. override for speed."
+    },
+    optionA: {
+      text: "Support the process",
+      effects: { cash: 0, valuation: -5, morale: -10, market: -10, innovation: 10 },
+      outcome: "Process stays. Innovation improves but velocity tanks. Engineers leave for startups."
+    },
+    optionB: {
+      text: "Streamline for speed",
+      effects: { cash: 0, valuation: 5, morale: 5, market: 5, innovation: -5 },
+      outcome: "Michelle reluctantly agrees. You sense she feels undermined."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "michelle_park_vp_eng",
+        relationshipDelta: 10,
+        narrativeText: "Michelle appreciates your trust in her process."
+      }],
+      optionB: [{
+        characterId: "michelle_park_vp_eng",
+        relationshipDelta: -15,
+        narrativeText: "Michelle feels undermined by your decision to override her."
+      }]
+    }
+  },
+
+  {
+    id: "michelle_smooth_scaling",
+    title: "Flawless Team Growth",
+    description: "You hired 15 engineers this quarter with zero drama. Michelle's onboarding system works perfectly.",
+    urgency: 4,
+    isEventCard: true,
+    eventCardType: 'milestone',
+    celebrationType: 'team_milestone',
+    triggers: {
+      requiresCommitments: ["hired_vp_eng_process"],
+      pillarConditions: { morale: { min: 60 } },
+      minTurn: 6,
+      probability: 0.6
+    },
+    details: {
+      background: "While competitors struggle with bad hires and culture dilution, your team has grown seamlessly. Michelle's structured onboarding and interview process is paying dividends. Every new engineer ships code by week two.",
+      considerations: "• This is exactly why you hired Michelle\n• Quality hiring compounds over years\n• Recognition matters for retention",
+      tradeoff: "Give credit vs. stay hands-on."
+    },
+    optionA: {
+      text: "Give Michelle autonomy",
+      effects: { cash: 0, valuation: 10, morale: 10, market: 0, innovation: 5 },
+      outcome: "Michelle feels trusted and empowered. She doubles down on quality."
+    },
+    optionB: {
+      text: "Stay involved in hiring",
+      effects: { cash: 0, valuation: 5, morale: 0, market: 0, innovation: 0 },
+      outcome: "You keep final approval. Michelle feels micromanaged."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "michelle_park_vp_eng",
+        relationshipDelta: 15,
+        narrativeText: "Michelle is energized by your trust and support."
+      }],
+      optionB: [{
+        characterId: "michelle_park_vp_eng",
+        relationshipDelta: -8,
+        narrativeText: "Michelle wonders why you hired her if you won't let her lead."
+      }]
+    }
+  },
+
+  {
+    id: "michelle_architecture_excellence",
+    title: "Technical Excellence Award",
+    description: "Industry publication names your engineering team 'Best Architecture' for system design. Michelle led the work.",
+    urgency: 4,
+    isEventCard: true,
+    eventCardType: 'milestone',
+    celebrationType: 'press',
+    triggers: {
+      requiresCommitments: ["hired_vp_eng_process"],
+      pillarConditions: { innovation: { min: 65 } },
+      minTurn: 10,
+      probability: 0.5
+    },
+    details: {
+      background: "TechCrunch published a deep-dive on your system architecture, calling it 'elegant and scalable.' Michelle's influence is obvious in every design decision. Recruiting inbound has tripled.",
+      considerations: "• Technical reputation attracts top talent\n• Michelle's approach built this\n• Recognition reinforces culture",
+      tradeoff: "Public credit vs. team credit."
+    },
+    optionA: {
+      text: "Highlight Michelle's leadership",
+      effects: { cash: 0, valuation: 5, morale: 10, market: 5, innovation: 10 },
+      outcome: "Michelle becomes a known quantity in the industry. Other companies start recruiting her."
+    },
+    optionB: {
+      text: "Credit the whole team",
+      effects: { cash: 0, valuation: 0, morale: 15, market: 0, innovation: 5 },
+      outcome: "Team culture strengthens. Michelle feels slightly overlooked."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "michelle_park_vp_eng",
+        relationshipDelta: 12,
+        narrativeText: "Michelle feels recognized for her contribution."
+      }],
+      optionB: [{
+        characterId: "michelle_park_vp_eng",
+        relationshipDelta: -5,
+        narrativeText: "Michelle appreciates the team focus but feels invisible."
+      }]
+    }
+  },
+
+  // Jake Morrison (Velocity VP Eng) - Consequences
+  {
+    id: "jake_outage_crisis",
+    title: "Production Meltdown",
+    description: "Three major outages this month. Customers furious. Jake admits: 'We shipped too fast, cut corners.'",
+    urgency: 2,
+    triggers: {
+      requiresCommitments: ["hired_vp_eng_velocity"],
+      minTurn: 4,
+      probability: 0.65
+    },
+    details: {
+      background: "Your system crashed three times this month. Customer support is overwhelmed. The engineering post-mortem reveals rushed code, skipped tests, and no one understanding how everything fits together. Jake takes responsibility.",
+      considerations: "• Technical debt is now existential\n• Customers are threatening to churn\n• Jake was hired to move fast—this is the cost",
+      tradeoff: "Fix the culture vs. accept the trade-off."
+    },
+    optionA: {
+      text: "Mandate quality gates",
+      effects: { cash: -10, valuation: -5, morale: -5, market: -10, innovation: 10 },
+      outcome: "Jake implements testing and reviews. Velocity drops 40%. Outages stop."
+    },
+    optionB: {
+      text: "Trust Jake to self-correct",
+      effects: { cash: 0, valuation: 0, morale: 5, market: -5, innovation: 5 },
+      outcome: "Jake promises to be more careful. Team keeps moving fast."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "jake_morrison_vp_eng",
+        relationshipDelta: -10,
+        narrativeText: "Jake feels you don't trust his judgment anymore."
+      }],
+      optionB: [{
+        characterId: "jake_morrison_vp_eng",
+        relationshipDelta: 8,
+        narrativeText: "Jake appreciates your continued confidence in him."
+      }]
+    }
+  },
+
+  {
+    id: "jake_innovation_breakthrough",
+    title: "Market-First Feature Launch",
+    description: "Your team shipped a game-changing feature 4 months before competitors. Customers blown away.",
+    urgency: 4,
+    isEventCard: true,
+    eventCardType: 'milestone',
+    celebrationType: 'product_launch',
+    triggers: {
+      requiresCommitments: ["hired_vp_eng_velocity"],
+      pillarConditions: { innovation: { min: 55 } },
+      minTurn: 5,
+      probability: 0.7
+    },
+    details: {
+      background: "Jake's team shipped real-time collaboration—a feature competitors said would take a year. You did it in 10 weeks. Customer feedback is ecstatic. Demo requests have tripled. This is a market-defining moment.",
+      considerations: "• Speed-to-market creates defensible advantages\n• Jake's culture enabled this\n• Fast shipping compounds over time",
+      tradeoff: "Double down vs. stabilize first."
+    },
+    optionA: {
+      text: "Double down on velocity",
+      effects: { cash: 5, valuation: 15, morale: 10, market: 15, innovation: 15 },
+      outcome: "Jake's emboldened. Three more breakthrough features ship. Technical debt grows."
+    },
+    optionB: {
+      text: "Pause to stabilize",
+      effects: { cash: 0, valuation: 5, morale: -5, market: 5, innovation: 0 },
+      outcome: "Team pays down debt. Momentum slows. Jake feels constrained."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "jake_morrison_vp_eng",
+        relationshipDelta: 15,
+        narrativeText: "Jake is fired up—this is why you hired him."
+      }],
+      optionB: [{
+        characterId: "jake_morrison_vp_eng",
+        relationshipDelta: -8,
+        narrativeText: "Jake thinks you're getting risk-averse at the wrong time."
+      }]
+    }
+  },
+
+  {
+    id: "jake_team_burnout",
+    title: "Engineering Team Burnout",
+    description: "Three senior engineers quit this month citing burnout. Jake's move-fast culture taking toll.",
+    urgency: 2,
+    triggers: {
+      requiresCommitments: ["hired_vp_eng_velocity"],
+      pillarConditions: { morale: { max: 50 } },
+      minTurn: 8,
+      probability: 0.6
+    },
+    details: {
+      background: "Your best engineers are leaving. Exit interviews reveal constant crunch, unclear priorities, and feeling like 'everything is always on fire.' Jake's velocity-first culture works for some, but others are burning out.",
+      considerations: "• Sustainable pace matters for retention\n• Jake's approach has trade-offs\n• Culture shift takes time",
+      tradeoff: "Slow down vs. find different people."
+    },
+    optionA: {
+      text: "Mandate work-life balance",
+      effects: { cash: 0, valuation: -5, morale: 15, market: -10, innovation: -5 },
+      outcome: "Jake reluctantly implements sprints and limits. Attrition stops. Velocity drops."
+    },
+    optionB: {
+      text: "Hire for culture fit",
+      effects: { cash: -10, valuation: 0, morale: -5, market: 0, innovation: 10 },
+      outcome: "Jake says 'not everyone is cut out for startups.' You hire people who thrive in chaos."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "jake_morrison_vp_eng",
+        relationshipDelta: -12,
+        narrativeText: "Jake thinks you're losing your competitive edge."
+      }],
+      optionB: [{
+        characterId: "jake_morrison_vp_eng",
+        relationshipDelta: 10,
+        narrativeText: "Jake appreciates you doubling down on the startup mentality."
+      }]
+    }
+  },
+
+  // Robert Chen (Conservative CFO) - Consequences
+  {
+    id: "robert_cash_preservation",
+    title: "Cash Runway Extended",
+    description: "Robert's financial discipline extends runway by 8 months. Board impressed by efficient operations.",
+    urgency: 4,
+    isEventCard: true,
+    eventCardType: 'milestone',
+    celebrationType: 'funding',
+    triggers: {
+      requiresCommitments: ["hired_cfo_conservative"],
+      minTurn: 3,
+      probability: 0.7
+    },
+    details: {
+      background: "Robert's been CFO for a quarter and has already found $2M in annual savings through vendor renegotiation, headcount planning, and spend controls. Your runway just extended significantly without raising.",
+      considerations: "• Financial discipline compounds\n• Robert's approach is working\n• But growth is slowing",
+      tradeoff: "Celebrate efficiency vs. push for growth."
+    },
+    optionA: {
+      text: "Celebrate the discipline",
+      effects: { cash: 10, valuation: 5, morale: 5, market: -5, innovation: 0 },
+      outcome: "Robert feels validated. He tightens controls further. Growth teams frustrated."
+    },
+    optionB: {
+      text: "Push for more investment",
+      effects: { cash: -5, valuation: 10, morale: 0, market: 10, innovation: 5 },
+      outcome: "Robert reluctantly loosens purse strings. Burn increases."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "robert_chen_cfo",
+        relationshipDelta: 12,
+        narrativeText: "Robert is pleased you value financial responsibility."
+      }],
+      optionB: [{
+        characterId: "robert_chen_cfo",
+        relationshipDelta: -10,
+        narrativeText: "Robert worries you don't appreciate the risks he's managing."
+      }]
+    }
+  },
+
+  {
+    id: "robert_deal_blocked",
+    title: "Strategic Partnership Blocked",
+    description: "Robert blocks a major channel partnership over ROI concerns. Sales team furious.",
+    urgency: 3,
+    triggers: {
+      requiresCommitments: ["hired_cfo_conservative"],
+      pillarConditions: { market: { min: 50 } },
+      minTurn: 6,
+      probability: 0.6
+    },
+    details: {
+      background: "VP Sales negotiated a major reseller partnership that could triple pipeline. Robert killed it in CFO review, citing poor unit economics and 18-month payback. Sales is livid.",
+      considerations: "• Robert's job is to protect downside\n• But sometimes you need to invest to grow\n• Team dynamics are strained",
+      tradeoff: "Trust CFO judgment vs. override for growth."
+    },
+    optionA: {
+      text: "Back Robert's analysis",
+      effects: { cash: 5, valuation: 0, morale: -10, market: -10, innovation: 0 },
+      outcome: "Deal dies. Sales team demoralized. Financials stay clean."
+    },
+    optionB: {
+      text: "Override and do the deal",
+      effects: { cash: -10, valuation: 10, morale: 5, market: 15, innovation: 0 },
+      outcome: "Partnership moves forward. Robert feels undermined. Financial discipline erodes."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "robert_chen_cfo",
+        relationshipDelta: 15,
+        narrativeText: "Robert feels you truly value his financial expertise."
+      }],
+      optionB: [{
+        characterId: "robert_chen_cfo",
+        relationshipDelta: -18,
+        narrativeText: "Robert questions why you hired him if you won't listen."
+      }]
+    }
+  },
+
+  // Priya Sharma (Growth CFO) - Consequences
+  {
+    id: "priya_burn_spike",
+    title: "Burn Rate Acceleration",
+    description: "Priya's aggressive growth plans spike monthly burn 60%. Cash runway shrinking fast.",
+    urgency: 2,
+    triggers: {
+      requiresCommitments: ["hired_cfo_growth"],
+      minTurn: 4,
+      probability: 0.65
+    },
+    details: {
+      background: "Priya approved aggressive hiring, marketing spend, and office expansion. Monthly burn jumped from $500K to $800K. Your 18-month runway is now 11 months. Board is asking questions.",
+      considerations: "• Growth requires fuel but burns cash\n• Priya was hired for this ambition\n• But you need to survive to win",
+      tradeoff: "Trust the plan vs. pump the brakes."
+    },
+    optionA: {
+      text: "Pump the brakes",
+      effects: { cash: 10, valuation: -5, morale: -5, market: -10, innovation: 0 },
+      outcome: "Priya implements hiring freeze. Growth slows. She feels you're being too cautious."
+    },
+    optionB: {
+      text: "Trust the growth plan",
+      effects: { cash: -15, valuation: 15, morale: 5, market: 15, innovation: 5 },
+      outcome: "Pedal to the metal. Either you raise big or run out of runway."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "priya_sharma_cfo",
+        relationshipDelta: -12,
+        narrativeText: "Priya thinks you're not committed to winning big."
+      }],
+      optionB: [{
+        characterId: "priya_sharma_cfo",
+        relationshipDelta: 15,
+        narrativeText: "Priya is energized—you're playing to win, not just survive."
+      }]
+    }
+  },
+
+  {
+    id: "priya_funding_secured",
+    title: "Oversubscribed Funding Round",
+    description: "Priya's aggressive metrics and story land $30M Series B at 3x valuation. Multiple term sheets.",
+    urgency: 4,
+    isEventCard: true,
+    eventCardType: 'milestone',
+    celebrationType: 'funding',
+    triggers: {
+      requiresCommitments: ["hired_cfo_growth"],
+      pillarConditions: { valuation: { min: 70 } },
+      minTurn: 7,
+      probability: 0.6
+    },
+    details: {
+      background: "Priya's growth-focused narrative and strong metrics created a competitive Series B process. You have three term sheets, all at premium valuations. This validates everything.",
+      considerations: "• Priya's aggressive approach paid off\n• Funding solves near-term concerns\n• But also raises expectations",
+      tradeoff: "Celebrate success vs. stay grounded."
+    },
+    optionA: {
+      text: "Give Priya board seat",
+      effects: { cash: 15, valuation: 15, morale: 10, market: 5, innovation: 0 },
+      outcome: "Priya joins board. Her influence grows. She pushes even harder on growth."
+    },
+    optionB: {
+      text: "Keep structure as is",
+      effects: { cash: 15, valuation: 10, morale: 5, market: 5, innovation: 0 },
+      outcome: "Funding secured but Priya expected more recognition."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "priya_sharma_cfo",
+        relationshipDelta: 20,
+        narrativeText: "Priya feels truly valued and empowered."
+      }],
+      optionB: [{
+        characterId: "priya_sharma_cfo",
+        relationshipDelta: -5,
+        narrativeText: "Priya wonders if her contributions are really valued."
+      }]
+    }
+  },
+
+  // David Kumar (Enterprise VP Sales) - Consequences
+  {
+    id: "david_mega_deal",
+    title: "Enterprise Whale Landed",
+    description: "David closes $3M ARR deal with Fortune 100. 18-month sales cycle. Reference customer secured.",
+    urgency: 4,
+    isEventCard: true,
+    eventCardType: 'milestone',
+    celebrationType: 'acquisition_offer',
+    triggers: {
+      requiresCommitments: ["hired_vp_sales_enterprise"],
+      pillarConditions: { market: { min: 60 } },
+      minTurn: 6,
+      probability: 0.6
+    },
+    details: {
+      background: "After 18 months, David's enterprise motion delivered. A Fortune 100 company signed a 3-year, $3M ARR contract. This single deal validates your entire enterprise strategy.",
+      considerations: "• Enterprise deals are slow but huge\n• One logo opens ten more\n• David's expertise paid off",
+      tradeoff: "Double down on enterprise vs. diversify."
+    },
+    optionA: {
+      text: "Invest in enterprise team",
+      effects: { cash: -15, valuation: 15, morale: 5, market: 10, innovation: -5 },
+      outcome: "David builds specialized enterprise team. More whales in pipeline."
+    },
+    optionB: {
+      text: "Balance with other segments",
+      effects: { cash: -5, valuation: 10, morale: 0, market: 15, innovation: 0 },
+      outcome: "You hedge by also building SMB motion. David feels underinvested."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "david_kumar_vp_sales",
+        relationshipDelta: 15,
+        narrativeText: "David is energized to scale what's working."
+      }],
+      optionB: [{
+        characterId: "david_kumar_vp_sales",
+        relationshipDelta: -8,
+        narrativeText: "David thinks you're not committed to enterprise."
+      }]
+    }
+  },
+
+  {
+    id: "david_pipeline_slippage",
+    title: "Q4 Pipeline Disaster",
+    description: "Three major deals slip to next quarter. David's forecast was off by 60%. Board concerned.",
+    urgency: 2,
+    triggers: {
+      requiresCommitments: ["hired_vp_sales_enterprise"],
+      minTurn: 8,
+      probability: 0.65
+    },
+    details: {
+      background: "David committed to $2M in Q4 bookings. Three deals slipped due to procurement delays, budget freezes, and internal champion changes. You'll hit $800K. Board is questioning forecast accuracy.",
+      considerations: "• Enterprise deals are inherently unpredictable\n• Slippage happens but hurts credibility\n• David was hired knowing this risk",
+      tradeoff: "Support through volatility vs. demand accountability."
+    },
+    optionA: {
+      text: "Support David publicly",
+      effects: { cash: -5, valuation: -10, morale: 5, market: -5, innovation: 0 },
+      outcome: "You defend enterprise volatility to board. David stays confident."
+    },
+    optionB: {
+      text: "Demand better forecasting",
+      effects: { cash: 0, valuation: -5, morale: -10, market: 0, innovation: 0 },
+      outcome: "David implements pipeline rigor. Relationship strained."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "david_kumar_vp_sales",
+        relationshipDelta: 12,
+        narrativeText: "David appreciates your public support."
+      }],
+      optionB: [{
+        characterId: "david_kumar_vp_sales",
+        relationshipDelta: -15,
+        narrativeText: "David feels you threw him under the bus."
+      }]
+    }
+  },
+
+  // Lisa Rodriguez (SMB VP Sales) - Consequences
+  {
+    id: "lisa_volume_surge",
+    title: "SMB Customer Explosion",
+    description: "Lisa's self-serve motion adds 200 customers this quarter. Revenue growing 15% monthly.",
+    urgency: 4,
+    isEventCard: true,
+    eventCardType: 'milestone',
+    celebrationType: 'team_milestone',
+    triggers: {
+      requiresCommitments: ["hired_vp_sales_smb"],
+      pillarConditions: { market: { min: 55 } },
+      minTurn: 5,
+      probability: 0.7
+    },
+    details: {
+      background: "Lisa's SMB engine is humming. Self-serve signup, automated onboarding, and product-led growth added 200 customers this quarter. Monthly revenue growing 15%. The math is working.",
+      considerations: "• SMB volume compounds quickly\n• This validates product-market fit\n• But each customer is small",
+      tradeoff: "Scale SMB vs. move upmarket."
+    },
+    optionA: {
+      text: "Scale SMB motion",
+      effects: { cash: 5, valuation: 15, morale: 10, market: 20, innovation: 5 },
+      outcome: "Lisa hires growth team. Customer count explodes. Unit economics stay strong."
+    },
+    optionB: {
+      text: "Push Lisa upmarket",
+      effects: { cash: 0, valuation: 10, morale: -5, market: 10, innovation: 0 },
+      outcome: "You ask Lisa to target mid-market. She's uncomfortable leaving her comfort zone."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "lisa_rodriguez_vp_sales",
+        relationshipDelta: 15,
+        narrativeText: "Lisa is thrilled to scale what's working."
+      }],
+      optionB: [{
+        characterId: "lisa_rodriguez_vp_sales",
+        relationshipDelta: -10,
+        narrativeText: "Lisa thinks you're chasing vanity metrics with bigger logos."
+      }]
+    }
+  },
+
+  {
+    id: "lisa_churn_crisis",
+    title: "SMB Churn Acceleration",
+    description: "Monthly churn hits 8%. Lisa's volume strategy filling a leaky bucket. Board alarmed.",
+    urgency: 2,
+    triggers: {
+      requiresCommitments: ["hired_vp_sales_smb"],
+      pillarConditions: { market: { max: 60 } },
+      minTurn: 7,
+      probability: 0.6
+    },
+    details: {
+      background: "You're adding 150 customers per month but losing 120. Net growth is anemic. SMB customers churn fast—credit card failures, outgrowing the product, going out of business. Unit economics are breaking.",
+      considerations: "• SMB churn is structurally high\n• This was always the risk\n• Need to move upmarket or improve retention",
+      tradeoff: "Fix retention vs. accept churn."
+    },
+    optionA: {
+      text: "Invest in retention",
+      effects: { cash: -10, valuation: 5, morale: 0, market: 5, innovation: 5 },
+      outcome: "Lisa builds success team. Churn drops to 5%. Growth slows."
+    },
+    optionB: {
+      text: "Accept churn, grow faster",
+      effects: { cash: -5, valuation: 5, morale: -5, market: 10, innovation: 0 },
+      outcome: "Lisa focuses on acquisition. Churn stays high. Net growth improves."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "lisa_rodriguez_vp_sales",
+        relationshipDelta: 8,
+        narrativeText: "Lisa appreciates the investment in making customers successful."
+      }],
+      optionB: [{
+        characterId: "lisa_rodriguez_vp_sales",
+        relationshipDelta: 5,
+        narrativeText: "Lisa is comfortable with this pragmatic approach."
+      }]
+    }
+  },
+
+  // Jordan Taylor (Performance Marketing VP) - Consequences
+  {
+    id: "jordan_cac_explosion",
+    title: "CAC Efficiency Breakdown",
+    description: "Jordan's paid campaigns drove 500 leads but CAC doubled. Payback now 24 months.",
+    urgency: 2,
+    triggers: {
+      requiresCommitments: ["hired_vp_marketing_performance"],
+      minTurn: 4,
+      probability: 0.65
+    },
+    details: {
+      background: "Jordan's aggressive paid acquisition scaled lead volume but CAC went from $2K to $4K. Payback period doubled. CFO is concerned about unit economics.",
+      considerations: "• Performance marketing has diminishing returns\n• Jordan was hired to drive growth fast\n• But economics need to work",
+      tradeoff: "Scale through pain vs. pull back."
+    },
+    optionA: {
+      text: "Optimize for efficiency",
+      effects: { cash: 5, valuation: 0, morale: -5, market: -10, innovation: 0 },
+      outcome: "Jordan cuts spend and optimizes. Lead volume drops 60%. CAC improves."
+    },
+    optionB: {
+      text: "Scale through it",
+      effects: { cash: -15, valuation: 10, morale: 5, market: 15, innovation: 0 },
+      outcome: "You believe brand compounds. Jordan keeps spending. Burn increases."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "jordan_taylor_vp_marketing",
+        relationshipDelta: -10,
+        narrativeText: "Jordan thinks you're being penny-wise and pound-foolish."
+      }],
+      optionB: [{
+        characterId: "jordan_taylor_vp_marketing",
+        relationshipDelta: 12,
+        narrativeText: "Jordan appreciates your commitment to growth."
+      }]
+    }
+  },
+
+  {
+    id: "jordan_viral_campaign",
+    title: "Viral Marketing Campaign",
+    description: "Jordan's campaign goes viral. 10K signups in a week. Brand awareness spikes 300%.",
+    urgency: 4,
+    isEventCard: true,
+    eventCardType: 'milestone',
+    celebrationType: 'press',
+    triggers: {
+      requiresCommitments: ["hired_vp_marketing_performance"],
+      pillarConditions: { market: { min: 60 } },
+      minTurn: 6,
+      probability: 0.5
+    },
+    details: {
+      background: "Jordan's creative campaign hit a nerve. Social media exploded. You got 10K signups in one week. Conversion rate is decent. This is the breakout moment.",
+      considerations: "• Viral moments are rare and valuable\n• Jordan's data-driven creativity paid off\n• Need to capitalize quickly",
+      tradeoff: "Invest to scale vs. let it play out."
+    },
+    optionA: {
+      text: "Pour fuel on the fire",
+      effects: { cash: -20, valuation: 20, morale: 10, market: 25, innovation: 5 },
+      outcome: "Jordan gets unlimited budget. Brand goes mainstream. You become a category leader."
+    },
+    optionB: {
+      text: "Grow sustainably",
+      effects: { cash: -5, valuation: 10, morale: 5, market: 15, innovation: 0 },
+      outcome: "You capitalize conservatively. Momentum fades. Jordan thinks you missed the moment."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "jordan_taylor_vp_marketing",
+        relationshipDelta: 18,
+        narrativeText: "Jordan is fired up—this is why they do this work."
+      }],
+      optionB: [{
+        characterId: "jordan_taylor_vp_marketing",
+        relationshipDelta: -12,
+        narrativeText: "Jordan is frustrated you didn't capitalize on the moment."
+      }]
+    }
+  },
+
+  // Natasha Williams (Brand Marketing VP) - Consequences
+  {
+    id: "natasha_brand_slow_start",
+    title: "Brand Investment Questioned",
+    description: "Natasha's been CMO for 6 months. No clear ROI yet. Board asking when brand delivers leads.",
+    urgency: 3,
+    triggers: {
+      requiresCommitments: ["hired_vp_marketing_brand"],
+      minTurn: 5,
+      probability: 0.6
+    },
+    details: {
+      background: "Natasha has rebranded, launched thought leadership, and sponsored conferences. Brand awareness is up but lead gen is flat. Board wants to know when this translates to pipeline.",
+      considerations: "• Brand building takes years not quarters\n• Natasha was hired for long-term vision\n• But boards need short-term results",
+      tradeoff: "Defend the strategy vs. demand results."
+    },
+    optionA: {
+      text: "Defend brand strategy",
+      effects: { cash: -5, valuation: 5, morale: 5, market: 0, innovation: 0 },
+      outcome: "You tell board to be patient. Natasha continues brand work."
+    },
+    optionB: {
+      text: "Add performance marketing",
+      effects: { cash: -10, valuation: 5, morale: -10, market: 10, innovation: 0 },
+      outcome: "You hire a demand gen team. Natasha feels undermined."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "natasha_williams_vp_marketing",
+        relationshipDelta: 15,
+        narrativeText: "Natasha feels supported to execute her vision."
+      }],
+      optionB: [{
+        characterId: "natasha_williams_vp_marketing",
+        relationshipDelta: -18,
+        narrativeText: "Natasha feels you never really believed in brand building."
+      }]
+    }
+  },
+
+  {
+    id: "natasha_category_leadership",
+    title: "Category Leadership Established",
+    description: "Industry analysts name you category leader. Natasha's positioning work paying dividends.",
+    urgency: 4,
+    isEventCard: true,
+    eventCardType: 'milestone',
+    celebrationType: 'press',
+    triggers: {
+      requiresCommitments: ["hired_vp_marketing_brand"],
+      pillarConditions: { market: { min: 70 }, valuation: { min: 70 } },
+      minTurn: 10,
+      probability: 0.5
+    },
+    details: {
+      background: "Gartner placed you in the Leaders quadrant. Forrester called you 'the future of the category.' Natasha's years of positioning, thought leadership, and analyst relations created this. Inbound is 3x.",
+      considerations: "• Category leadership is a massive moat\n• This validates Natasha's long-term approach\n• Recognition compounds",
+      tradeoff: "Celebrate publicly vs. stay humble."
+    },
+    optionA: {
+      text: "Make Natasha the face",
+      effects: { cash: 0, valuation: 15, morale: 10, market: 20, innovation: 0 },
+      outcome: "Natasha becomes a known marketing leader. Other companies recruit her."
+    },
+    optionB: {
+      text: "You take the spotlight",
+      effects: { cash: 0, valuation: 10, morale: -5, market: 15, innovation: 0 },
+      outcome: "You do the press tour. Natasha feels her work is invisible."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "natasha_williams_vp_marketing",
+        relationshipDelta: 20,
+        narrativeText: "Natasha feels deeply valued and recognized."
+      }],
+      optionB: [{
+        characterId: "natasha_williams_vp_marketing",
+        relationshipDelta: -15,
+        narrativeText: "Natasha wonders if you'll ever give her credit."
+      }]
+    }
+  },
+
+  // Samuel Okonkwo (People-First HR) - Consequences
+  {
+    id: "samuel_culture_boost",
+    title: "Culture Renaissance",
+    description: "Employee satisfaction scores hit all-time high. Samuel's people programs transforming culture.",
+    urgency: 4,
+    isEventCard: true,
+    eventCardType: 'milestone',
+    celebrationType: 'team_milestone',
+    triggers: {
+      requiresCommitments: ["hired_hr_people_first"],
+      pillarConditions: { morale: { min: 65 } },
+      minTurn: 5,
+      probability: 0.7
+    },
+    details: {
+      background: "Samuel's wellbeing programs, flexible work policies, and empathy-driven approach transformed culture. Anonymous surveys show 92% satisfaction. Glassdoor reviews are glowing. Recruiting is easier.",
+      considerations: "• Culture is a retention and recruiting moat\n• Samuel's approach is working\n• But some managers want more accountability",
+      tradeoff: "Double down on culture vs. add performance edge."
+    },
+    optionA: {
+      text: "Celebrate and invest",
+      effects: { cash: -10, valuation: 5, morale: 20, market: 0, innovation: 10 },
+      outcome: "Samuel gets budget for more programs. Culture becomes your differentiator."
+    },
+    optionB: {
+      text: "Add performance frameworks",
+      effects: { cash: 0, valuation: 10, morale: -5, market: 10, innovation: 0 },
+      outcome: "You ask Samuel to implement OKRs. He reluctantly agrees."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "samuel_okonkwo_hr",
+        relationshipDelta: 18,
+        narrativeText: "Samuel feels his people-first approach is truly valued."
+      }],
+      optionB: [{
+        characterId: "samuel_okonkwo_hr",
+        relationshipDelta: -10,
+        narrativeText: "Samuel worries you're prioritizing output over people."
+      }]
+    }
+  },
+
+  {
+    id: "samuel_underperformance_issue",
+    title: "Underperformance Tolerated",
+    description: "Two managers complain Samuel won't help them address underperformers. Empathy becoming enablement.",
+    urgency: 3,
+    triggers: {
+      requiresCommitments: ["hired_hr_people_first"],
+      minTurn: 7,
+      probability: 0.6
+    },
+    details: {
+      background: "Engineering and sales managers are frustrated. Samuel's coached them to be 'more understanding' with underperformers. Nobody's been performance-managed in months. High performers are noticing.",
+      considerations: "• Empathy without accountability becomes dysfunction\n• Samuel was hired for people-first approach\n• But standards matter too",
+      tradeoff: "Demand accountability vs. trust Samuel's approach."
+    },
+    optionA: {
+      text: "Push for accountability",
+      effects: { cash: 0, valuation: 5, morale: -10, market: 10, innovation: 0 },
+      outcome: "Samuel implements performance improvement plans. Culture feels less warm."
+    },
+    optionB: {
+      text: "Trust the process",
+      effects: { cash: 0, valuation: -5, morale: 5, market: -10, innovation: -5 },
+      outcome: "You back Samuel's approach. High performers get frustrated."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "samuel_okonkwo_hr",
+        relationshipDelta: -15,
+        narrativeText: "Samuel feels you don't trust his people expertise."
+      }],
+      optionB: [{
+        characterId: "samuel_okonkwo_hr",
+        relationshipDelta: 10,
+        narrativeText: "Samuel appreciates your continued support."
+      }]
+    }
+  },
+
+  // Angela Zhao (Performance HR) - Consequences
+  {
+    id: "angela_performance_gains",
+    title: "Performance Culture Delivers",
+    description: "OKR completion rate at 85%. Clear goals driving results. Board impressed by execution rigor.",
+    urgency: 4,
+    isEventCard: true,
+    eventCardType: 'milestone',
+    celebrationType: 'team_milestone',
+    triggers: {
+      requiresCommitments: ["hired_hr_performance"],
+      pillarConditions: { valuation: { min: 65 } },
+      minTurn: 5,
+      probability: 0.7
+    },
+    details: {
+      background: "Angela's OKR framework, performance reviews, and accountability culture are delivering. Teams are aligned and executing. Board sees the rigor and loves it.",
+      considerations: "• Performance systems drive results\n• Angela's approach is working\n• But some complain about corporate feel",
+      tradeoff: "Scale the system vs. keep it human."
+    },
+    optionA: {
+      text: "Scale Angela's systems",
+      effects: { cash: 0, valuation: 15, morale: -5, market: 15, innovation: 0 },
+      outcome: "Angela implements more frameworks. Results improve. Feels like BigCo."
+    },
+    optionB: {
+      text: "Keep it light",
+      effects: { cash: 0, valuation: 10, morale: 5, market: 10, innovation: 5 },
+      outcome: "You ask Angela to dial it back. She worries you're losing edge."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "angela_zhao_hr",
+        relationshipDelta: 15,
+        narrativeText: "Angela is thrilled to scale what's working."
+      }],
+      optionB: [{
+        characterId: "angela_zhao_hr",
+        relationshipDelta: -10,
+        narrativeText: "Angela thinks you're not serious about winning."
+      }]
+    }
+  },
+
+  {
+    id: "angela_culture_concerns",
+    title: "Culture Backlash",
+    description: "Anonymous feedback: 'Feels like Amazon.' Three employees quit citing soulless performance culture.",
+    urgency: 2,
+    triggers: {
+      requiresCommitments: ["hired_hr_performance"],
+      pillarConditions: { morale: { max: 55 } },
+      minTurn: 7,
+      probability: 0.6
+    },
+    details: {
+      background: "Exit interviews reveal a pattern: 'constant measurement,' 'every conversation is about metrics,' 'no room for humanity.' Angela's performance culture is working but people hate it.",
+      considerations: "• Performance culture can feel dehumanizing\n• Angela was hired for this approach\n• But retention matters too",
+      tradeoff: "Soften culture vs. stay the course."
+    },
+    optionA: {
+      text: "Soften the culture",
+      effects: { cash: 0, valuation: -5, morale: 15, market: -5, innovation: 0 },
+      outcome: "Angela reluctantly adds 'people-first' elements. She thinks you're going soft."
+    },
+    optionB: {
+      text: "Stay performance-focused",
+      effects: { cash: 0, valuation: 10, morale: -10, market: 10, innovation: 0 },
+      outcome: "You tell Angela to stay the course. More people leave but performers stay."
+    },
+    characterReactions: {
+      optionA: [{
+        characterId: "angela_zhao_hr",
+        relationshipDelta: -12,
+        narrativeText: "Angela thinks you're wavering on your commitment to excellence."
+      }],
+      optionB: [{
+        characterId: "angela_zhao_hr",
+        relationshipDelta: 15,
+        narrativeText: "Angela is energized—you're committed to building a high-performance culture."
+      }]
+    }
   }
 ];
+
+// Combine base scenarios with character scenarios and event cards
+export const allScenarios: Scenario[] = [...scenarioLibrary, ...characterScenarios, ...allEventCards];
 

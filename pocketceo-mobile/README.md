@@ -1,6 +1,6 @@
-# PocketCEO Mobile
+# Micro Management Mobile
 
-A React Native mobile app built with Expo for the PocketCEO game.
+A React Native mobile app built with Expo for the Micro Management game.
 
 ## 🚀 Quick Start
 

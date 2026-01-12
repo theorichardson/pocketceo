@@ -1,4 +1,5 @@
 import type { Scenario } from './types';
+import { characterScenarios } from './characterScenarios';
 
 /**
  * Curated scenario library with consequence chains
@@ -2066,4 +2067,7 @@ export const scenarioLibrary: Scenario[] = [
     }
   }
 ];
+
+// Combine base scenarios with character scenarios
+export const allScenarios: Scenario[] = [...scenarioLibrary, ...characterScenarios];
 
