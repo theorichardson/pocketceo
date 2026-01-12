@@ -362,3 +362,4 @@ The narrative consistency system ensures that PocketCEO's 200+ scenarios create 
 
 The system is **backward compatible**, **extensible**, and **invisible** to players—it simply makes the game feel more thoughtful and reactive to your decisions.
 
+

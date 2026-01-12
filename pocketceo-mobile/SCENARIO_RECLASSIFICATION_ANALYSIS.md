@@ -406,3 +406,4 @@ celebrationType: 'team_milestone' | 'press' | 'product_launch' | 'funding' | 'ac
 - After: 15 milestone cards (12 story-specific)
 - Better emotional pacing throughout game
 
+

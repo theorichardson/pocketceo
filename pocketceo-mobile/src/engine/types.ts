@@ -1,5 +1,16 @@
 // Type definitions for the CEO Game Engine
 
+// ============ INDUSTRY SELECTION SYSTEM ============
+
+export type IndustryType = 'tech_startup' | 'ecommerce' | 'media_company' | 'manufacturing';
+
+export interface IndustrySelection {
+  industry: IndustryType;
+  product: string; // e.g., "A dating app for the elderly"
+}
+
+// ============ CORE GAME TYPES ============
+
 export interface PillarEffects {
   cash: number;
   valuation: number;
@@ -75,6 +86,10 @@ export interface Scenario {
   eventCardType?: EventCardType; // Type of event card
   timeLimit?: number;            // Seconds to decide (crisis cards)
   celebrationType?: string;      // Type of celebration (milestone cards)
+  
+  // Industry selection integration (new)
+  isOnboardingScenario?: boolean; // Is this part of the industry selection flow?
+  industryTags?: IndustryType[];  // Which industries is this scenario compatible with?
 }
 
 // Milestone system for tracking player achievements
@@ -182,6 +197,9 @@ export interface GameState {
   
   // Event card system (new)
   pendingEventCards: PendingEventCard[]; // Scheduled events
+  
+  // Industry selection (new)
+  industrySelection?: IndustrySelection; // Selected industry and product
 }
 
 // ============ CHARACTER SYSTEM ============
@@ -199,7 +217,8 @@ export type CharacterRole =
   | 'vp_engineering'
   | 'vp_sales'
   | 'vp_marketing'
-  | 'head_of_hr';
+  | 'head_of_hr'
+  | 'assistant'; // Onboarding assistant character
 
 export type CharacterEmotion =
   | 'happy'        // +15 to +30 relationship

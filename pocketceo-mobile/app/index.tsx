@@ -45,6 +45,8 @@ import { createInitialGameState, selectNextScenario, processDecision } from '../
 import { allScenarios, scenarioLibrary } from '../src/engine/scenarios';
 import { characterScenarios } from '../src/engine/characterScenarios';
 import { milestoneCards, crisisCards } from '../src/engine/eventCards';
+import { onboardingScenarios } from '../src/engine/onboardingScenarios';
+import { applyIndustryTerminology } from '../src/engine/industryMapping';
 import CrisisTimer from '../components/CrisisTimer';
 // import CharacterRelationshipBar from '../components/CharacterRelationshipBar'; // Hidden for now
 import { 
@@ -302,7 +304,10 @@ export default function GameScreen() {
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
   const rotation = useSharedValue(0);
+  const frozenRotation = useSharedValue(0); // Frozen rotation for header during exit
+  const indicatorOpacity = useSharedValue(1); // Opacity for fading out headers during exit
   const resultOpacity = useSharedValue(0);
+  const cardOpacity = useSharedValue(1);
   
   const GRAVITY_STRENGTH = 0.2; // How much resistance/centering force is applied
   
@@ -324,7 +329,7 @@ export default function GameScreen() {
 
   // Developer menu state
   const [showDevMenu, setShowDevMenu] = useState(false);
-  const [devMenuCategory, setDevMenuCategory] = useState<'scenarios' | 'characters' | 'milestones' | 'crises' | 'hiring' | null>(null);
+  const [devMenuCategory, setDevMenuCategory] = useState<'scenarios' | 'characters' | 'milestones' | 'crises' | 'hiring' | 'onboarding' | null>(null);
 
   // Filter different card types from ALL scenarios
   const hiringScenarios = allScenarios.filter(
@@ -341,9 +346,13 @@ export default function GameScreen() {
     s => s.isEventCard && s.eventCardType === 'crisis'
   );
   
-  // Regular scenarios = not event cards, not character scenarios, not hiring
+  // Onboarding detection
+  const isOnboarding = !gameState.industrySelection;
+  const isOnboardingScenario = currentScenario?.isOnboardingScenario === true;
+  
+  // Regular scenarios = not event cards, not character scenarios, not hiring, not onboarding
   const regularScenarios = allScenarios.filter(
-    s => !s.isEventCard && !s.characterId && !s.optionA.hiresCharacter && !s.optionB?.hiresCharacter
+    s => !s.isEventCard && !s.characterId && !s.optionA.hiresCharacter && !s.optionB?.hiresCharacter && !s.isOnboardingScenario
   );
 
   // Open developer menu
@@ -378,12 +387,15 @@ export default function GameScreen() {
     translateX.value = 0;
     translateY.value = 0;
     rotation.value = 0;
+    frozenRotation.value = 0;
+    indicatorOpacity.value = 1;
     expandProgress.value = 0;
     overscrollY.value = 0;
     hasPassedThreshold.value = false;
     isExpandedShared.value = false;
     isExpanded.current = false;
     resultOpacity.value = 0;
+    cardOpacity.value = 1;
     
     // Check if this is a crisis card
     if (scenario.isEventCard && scenario.eventCardType === 'crisis' && scenario.timeLimit) {
@@ -395,7 +407,7 @@ export default function GameScreen() {
     }
     
     setCompetitorCountdown(scenario.urgency);
-  }, [translateX, translateY, rotation, expandProgress, overscrollY, hasPassedThreshold, isExpandedShared, resultOpacity]);
+  }, [translateX, translateY, rotation, expandProgress, overscrollY, hasPassedThreshold, isExpandedShared, resultOpacity, cardOpacity]);
 
   // Initialize game - check for saved state
   useEffect(() => {
@@ -409,10 +421,10 @@ export default function GameScreen() {
           setSavedGameExists(true);
           setShowStartupDialog(true);
         } else {
-          // No saved game or completed game - start fresh
+          // No saved game or completed game - start fresh with onboarding
           const newState = createInitialGameState();
           setGameState(newState);
-          const scenario = selectNextScenario(newState, allScenarios);
+          const scenario = onboardingScenarios[0]; // Always start with first onboarding scenario
           setCurrentScenario(scenario);
           setCompetitorCountdown(scenario.urgency);
         }
@@ -421,7 +433,7 @@ export default function GameScreen() {
         // Fallback to new game on error
         const newState = createInitialGameState();
         setGameState(newState);
-        const scenario = selectNextScenario(newState, allScenarios);
+        const scenario = onboardingScenarios[0]; // Always start with first onboarding scenario
         setCurrentScenario(scenario);
         setCompetitorCountdown(scenario.urgency);
       } finally {
@@ -452,6 +464,153 @@ export default function GameScreen() {
       return;
     }
     
+    // SPECIAL HANDLING FOR ONBOARDING: Follow the decision chain deterministically
+    if (!stateToUse.industrySelection) {
+      const lastDecision = stateToUse.decisionHistory[stateToUse.decisionHistory.length - 1];
+      
+      if (lastDecision) {
+        // Find the next onboarding scenario that follows this decision
+        const nextScenario = onboardingScenarios.find(s => 
+          s.triggers.followsDecision?.scenarioId === lastDecision.scenarioId &&
+          s.triggers.followsDecision?.choice === lastDecision.choice
+        );
+        
+        if (nextScenario) {
+          setCurrentScenario(nextScenario);
+          setCompetitorCountdown(nextScenario.urgency);
+          setIsCrisisActive(false);
+          setCrisisTimeLimit(0);
+          
+          // Fade out result and fade in new card
+          resultOpacity.value = withTiming(0, { 
+            duration: 600,
+            easing: Easing.inOut(Easing.cubic),
+          }, () => {
+            runOnJS(setShowResult)(false);
+          });
+          
+          // Reset card position and opacity for new card
+          cardOpacity.value = 0;
+          translateX.value = 0;
+          translateY.value = 0;
+          rotation.value = 0;
+          frozenRotation.value = 0;
+          indicatorOpacity.value = 1;
+          
+          // Fade in card slightly delayed
+          cardOpacity.value = withDelay(300, withTiming(1, {
+            duration: 400,
+            easing: Easing.out(Easing.cubic),
+          }));
+          
+          setThinkContent(null);
+          setThinkFetched(false);
+          setDiscussContent('');
+          setSimulateContent('');
+          setActualTimePoints(stateToUse.timePoints);
+          setCardExiting(null);
+          setActiveSubPanel(null);
+          return;
+        }
+        
+        // If no followsDecision match, check for commitment-based triggers (like restart or final card)
+        const commitmentBasedScenario = onboardingScenarios.find(s => {
+          // Skip scenarios that use followsDecision - they should ONLY be handled by the first check
+          // This prevents scenarios like step2a from incorrectly matching because they have no commitment guards
+          if (s.triggers.followsDecision) return false;
+          
+          // Check if required commitments are met
+          const hasRequiredCommitments = s.triggers.requiresCommitments 
+            ? s.triggers.requiresCommitments.every(c => stateToUse.hidden.commitments.has(c))
+            : true;
+          
+          // Check if absent commitments are actually absent
+          const hasAbsentCommitments = s.triggers.requiresAbsentCommitments
+            ? s.triggers.requiresAbsentCommitments.every(c => !stateToUse.hidden.commitments.has(c))
+            : true;
+          
+          return hasRequiredCommitments && hasAbsentCommitments;
+        });
+        
+        if (commitmentBasedScenario) {
+          setCurrentScenario(commitmentBasedScenario);
+          setCompetitorCountdown(commitmentBasedScenario.urgency);
+          setIsCrisisActive(false);
+          setCrisisTimeLimit(0);
+          
+          // Fade out result and fade in new card
+          resultOpacity.value = withTiming(0, { 
+            duration: 600,
+            easing: Easing.inOut(Easing.cubic),
+          }, () => {
+            runOnJS(setShowResult)(false);
+          });
+          
+          // Reset card position and opacity for new card
+          cardOpacity.value = 0;
+          translateX.value = 0;
+          translateY.value = 0;
+          rotation.value = 0;
+          frozenRotation.value = 0;
+          indicatorOpacity.value = 1;
+          
+          // Fade in card slightly delayed
+          cardOpacity.value = withDelay(300, withTiming(1, {
+            duration: 400,
+            easing: Easing.out(Easing.cubic),
+          }));
+          
+          setThinkContent(null);
+          setThinkFetched(false);
+          setDiscussContent('');
+          setSimulateContent('');
+          setActualTimePoints(stateToUse.timePoints);
+          setCardExiting(null);
+          setActiveSubPanel(null);
+          return;
+        }
+      }
+      
+      // Fallback: if no next scenario found during onboarding, something is wrong
+      console.error('[Onboarding] No next scenario found, falling back to first scenario');
+      setCurrentScenario(onboardingScenarios[0]);
+      setCompetitorCountdown(onboardingScenarios[0].urgency);
+      setIsCrisisActive(false);
+      setCrisisTimeLimit(0);
+      
+      // Fade out result and fade in new card
+      resultOpacity.value = withTiming(0, { 
+        duration: 600,
+        easing: Easing.inOut(Easing.cubic),
+      }, () => {
+        runOnJS(setShowResult)(false);
+      });
+      
+      // Reset card position and opacity for new card
+      cardOpacity.value = 0;
+      translateX.value = 0;
+      translateY.value = 0;
+      rotation.value = 0;
+      frozenRotation.value = 0;
+      indicatorOpacity.value = 1;
+      
+      // Fade in card slightly delayed
+      cardOpacity.value = withDelay(300, withTiming(1, {
+        duration: 400,
+        easing: Easing.out(Easing.cubic),
+      }));
+      
+      setThinkContent(null);
+      setThinkFetched(false);
+      setDiscussContent('');
+      setSimulateContent('');
+      setActualTimePoints(stateToUse.timePoints);
+      setCardExiting(null);
+      setActiveSubPanel(null);
+      return;
+    }
+    
+    // Regular game flow: use weighted random selection
     const scenario = selectNextScenario(stateToUse, allScenarios);
     setCurrentScenario(scenario);
     
@@ -470,6 +629,12 @@ export default function GameScreen() {
       easing: Easing.inOut(Easing.cubic),
     }, () => {
       runOnJS(setShowResult)(false);
+      // Fade in the new card after result fades out
+      cardOpacity.value = 0;
+      cardOpacity.value = withTiming(1, {
+        duration: 400,
+        easing: Easing.out(Easing.cubic),
+      });
     });
     
     setThinkContent(null);
@@ -484,12 +649,14 @@ export default function GameScreen() {
     translateX.value = 0;
     translateY.value = 0;
     rotation.value = 0;
+    frozenRotation.value = 0;
+    indicatorOpacity.value = 1;
     expandProgress.value = 0;
     overscrollY.value = 0;
     hasPassedThreshold.value = false;
     isExpandedShared.value = false;
     isExpanded.current = false;
-  }, [gameState, resultOpacity, translateX, translateY, rotation, expandProgress, overscrollY, hasPassedThreshold, isExpandedShared]);
+  }, [gameState, resultOpacity, cardOpacity, translateX, translateY, rotation, frozenRotation, indicatorOpacity, expandProgress, overscrollY, hasPassedThreshold, isExpandedShared]);
 
   const advanceTime = useCallback(
     (points: number, resourceCost: number) => {
@@ -549,7 +716,11 @@ export default function GameScreen() {
           setResultText('🎉 VICTORY!');
         }
       } else {
-        setResultText(outcome);
+        // Apply terminology mapping to outcome text
+        const mappedOutcome = gameState.industrySelection 
+          ? applyIndustryTerminology(outcome, gameState.industrySelection.industry)
+          : outcome;
+        setResultText(mappedOutcome);
       }
 
       setShowResult(true);
@@ -583,6 +754,12 @@ export default function GameScreen() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       const direction = choice === 'A' ? 'left' : 'right';
       setCardExiting(direction);
+      
+      // Freeze the current rotation for headers (will be 0 for button presses)
+      frozenRotation.value = rotation.value;
+      
+      // Fade out the indicator headers quickly
+      indicatorOpacity.value = withTiming(0, { duration: 150 });
 
       // Start result fade-in earlier for smoother overlap
       setTimeout(() => {
@@ -597,7 +774,7 @@ export default function GameScreen() {
         }
       }, 200);
     },
-    [makeDecision, selectNewScenario]
+    [makeDecision, selectNewScenario, frozenRotation, rotation, indicatorOpacity]
   );
 
   // Crisis timeout handler - applies negative consequences
@@ -658,18 +835,22 @@ export default function GameScreen() {
     await clearGameState();
     
     const newState = createInitialGameState();
-    const scenario = selectNextScenario(newState, allScenarios);
+    // Always start with the first onboarding scenario
+    const scenario = onboardingScenarios[0]; // onboarding_step1_industry
     
     // Reset all animation values first
     translateX.value = 0;
     translateY.value = 0;
     rotation.value = 0;
+    frozenRotation.value = 0;
+    indicatorOpacity.value = 1;
     expandProgress.value = 0;
     overscrollY.value = 0;
     hasPassedThreshold.value = false;
     isExpandedShared.value = false;
     isExpanded.current = false;
     resultOpacity.value = 0;
+    cardOpacity.value = 1;
     
     // Then update all state together
     setGameState(newState);
@@ -688,7 +869,7 @@ export default function GameScreen() {
     
     // Save the new game state
     await saveGameState(newState);
-  }, [translateX, translateY, rotation, expandProgress, overscrollY, hasPassedThreshold, isExpandedShared, resultOpacity]);
+  }, [translateX, translateY, rotation, frozenRotation, indicatorOpacity, expandProgress, overscrollY, hasPassedThreshold, isExpandedShared, resultOpacity, cardOpacity]);
 
   // Continue saved game from startup dialog
   const handleContinueGame = useCallback(() => {
@@ -702,7 +883,55 @@ export default function GameScreen() {
     };
     setGameState(updatedState);
     
-    // Continue - select next scenario
+    // Check if we're in onboarding (industry selection not yet complete)
+    if (!updatedState.industrySelection) {
+      // During onboarding, we need to restore the correct onboarding scenario
+      const lastDecision = updatedState.decisionHistory[updatedState.decisionHistory.length - 1];
+      
+      if (lastDecision) {
+        // Find the next onboarding scenario that follows the last decision
+        const nextScenario = onboardingScenarios.find(s => 
+          s.triggers.followsDecision?.scenarioId === lastDecision.scenarioId &&
+          s.triggers.followsDecision?.choice === lastDecision.choice
+        );
+        
+        if (nextScenario) {
+          setCurrentScenario(nextScenario);
+          setCompetitorCountdown(nextScenario.urgency);
+          saveGameState(updatedState);
+          return;
+        }
+      }
+      
+      // If no followsDecision match, check for commitment-based triggers
+      const commitmentBasedScenario = onboardingScenarios.find(s => {
+        const hasRequiredCommitments = s.triggers.requiresCommitments 
+          ? s.triggers.requiresCommitments.every(c => updatedState.hidden.commitments.has(c))
+          : true;
+        
+        const hasAbsentCommitments = s.triggers.requiresAbsentCommitments
+          ? s.triggers.requiresAbsentCommitments.every(c => !updatedState.hidden.commitments.has(c))
+          : true;
+        
+        return hasRequiredCommitments && hasAbsentCommitments;
+      });
+      
+      if (commitmentBasedScenario) {
+        setCurrentScenario(commitmentBasedScenario);
+        setCompetitorCountdown(commitmentBasedScenario.urgency);
+        saveGameState(updatedState);
+        return;
+      }
+      
+      // Fallback: start from the beginning of onboarding
+      const firstScenario = onboardingScenarios[0];
+      setCurrentScenario(firstScenario);
+      setCompetitorCountdown(firstScenario.urgency);
+      saveGameState(updatedState);
+      return;
+    }
+    
+    // Post-onboarding: select next regular scenario
     const scenario = selectNextScenario(updatedState, allScenarios);
     setCurrentScenario(scenario);
     setCompetitorCountdown(scenario.urgency);
@@ -1093,6 +1322,12 @@ export default function GameScreen() {
         const direction = event.translationX > 0 ? 'right' : 'left';
         const choice = direction === 'left' ? 'A' : 'B';
 
+        // Freeze the current rotation for headers
+        frozenRotation.value = rotation.value;
+        
+        // Fade out the indicator headers quickly
+        indicatorOpacity.value = withTiming(0, { duration: 150 });
+
         translateX.value = withTiming(direction === 'left' ? -SCREEN_WIDTH * 1.5 : SCREEN_WIDTH * 1.5, {
           duration: 300,
         });
@@ -1110,6 +1345,7 @@ export default function GameScreen() {
 
   // Vertical swipe gesture (for Think panel transition)
   // ONLY active when collapsed - when expanded, ScrollView handles everything
+  // DISABLED during onboarding
   const verticalPanGesture = Gesture.Pan()
     .activeOffsetY([-10, 10])
     .failOffsetX([-20, 20])
@@ -1118,10 +1354,18 @@ export default function GameScreen() {
       if (isExpandedShared.value) {
         return;
       }
+      // Block gesture during onboarding
+      if (isOnboarding) {
+        return;
+      }
     })
     .onUpdate((event) => {
       // Only respond when collapsed
       if (isExpandedShared.value) {
+        return;
+      }
+      // Block during onboarding
+      if (isOnboarding) {
         return;
       }
       
@@ -1208,7 +1452,7 @@ export default function GameScreen() {
         { translateY },
         { scale },
       ],
-      opacity,
+      opacity: opacity * cardOpacity.value,
     };
   });
 
@@ -1414,13 +1658,15 @@ export default function GameScreen() {
   const leftIndicatorStyle = useAnimatedStyle(() => {
     const indicatorTranslateY = interpolate(translateX.value, [-100, 0], [0, -200], Extrapolation.CLAMP);
     const opacity = interpolate(translateX.value, [-100, -30, 0], [1, 0.8, 0], Extrapolation.CLAMP);
-    const counterRotation = -rotation.value;
+    // During exit animation, freeze rotation and fade out quickly
+    const counterRotation = cardExiting ? -frozenRotation.value : -rotation.value;
+    const finalOpacity = cardExiting ? indicatorOpacity.value : opacity;
     return { 
       transform: [
         { translateY: indicatorTranslateY },
         { rotate: `${counterRotation}deg` },
       ],
-      opacity,
+      opacity: finalOpacity,
     };
   });
 
@@ -1428,13 +1674,15 @@ export default function GameScreen() {
   const rightIndicatorStyle = useAnimatedStyle(() => {
     const indicatorTranslateY = interpolate(translateX.value, [0, 100], [-200, 0], Extrapolation.CLAMP);
     const opacity = interpolate(translateX.value, [0, 30, 100], [0, 0.8, 1], Extrapolation.CLAMP);
-    const counterRotation = -rotation.value;
+    // During exit animation, freeze rotation and fade out quickly
+    const counterRotation = cardExiting ? -frozenRotation.value : -rotation.value;
+    const finalOpacity = cardExiting ? indicatorOpacity.value : opacity;
     return { 
       transform: [
         { translateY: indicatorTranslateY },
         { rotate: `${counterRotation}deg` },
       ],
-      opacity,
+      opacity: finalOpacity,
     };
   });
 
@@ -1485,27 +1733,18 @@ export default function GameScreen() {
     };
   });
 
-  // Milestone animation - stays visible longer than result text
+  // Milestone animation - fades with result text
   const milestoneStyle = useAnimatedStyle(() => {
-    // Fade in after result text appears
-    // During fade OUT (1 -> 0), milestone stays visible until very end
-    // Maps: resultOpacity 1.0 -> milestone 1.0, resultOpacity 0.5 -> milestone 1.0, resultOpacity 0 -> milestone 0
-    const opacity = interpolate(
-      resultOpacity.value,
-      [0, 0.1, 0.5, 1],
-      [0, 1, 1, 1],
-      Extrapolation.CLAMP
-    );
-    
+    // Same fade timing as result text
     const scale = interpolate(
       resultOpacity.value,
-      [0, 0.1, 0.5, 0.7, 1],
-      [0.9, 0.98, 1, 1, 1],
+      [0, 0.6, 1],
+      [0.92, 0.98, 1],
       Extrapolation.CLAMP
     );
     
     return {
-      opacity,
+      opacity: resultOpacity.value,
       transform: [{ scale }],
     };
   });
@@ -1652,7 +1891,7 @@ export default function GameScreen() {
       )}
       
       {/* Header Stats Row */}
-      <View style={styles.header}>
+      <View style={[styles.header, isOnboarding && { opacity: 0.4 }]}>
         <View style={styles.statsRow}>
           <StatBar icon="cash" label="Cash" value={gameState.cash} showColor={showResult} colorOpacity={resultOpacity} />
           <StatBar icon="morale" label="Morale" value={gameState.morale} showColor={showResult} colorOpacity={resultOpacity} />
@@ -1699,14 +1938,31 @@ export default function GameScreen() {
                     {/* Card content */}
                     <Animated.View style={[styles.cardContent, cardContentOpacity]}>
                       <View style={styles.cardTopContent}>
-                        <Text style={styles.cardTitle}>{currentScenario.title}</Text>
-                        <Text style={styles.cardDescription}>{currentScenario.description}</Text>
+                        {/* Hide title during onboarding */}
+                        {!isOnboardingScenario && (
+                          <Text style={styles.cardTitle}>{currentScenario.title}</Text>
+                        )}
+                        <Text style={[
+                          styles.cardDescription,
+                          // Style description like title during onboarding
+                          isOnboardingScenario && {
+                            color: '#fafafa',
+                            fontSize: 16,
+                            fontFamily: fonts.medium,
+                          }
+                        ]}>
+                          {gameState.industrySelection 
+                            ? applyIndustryTerminology(currentScenario.description, gameState.industrySelection.industry)
+                            : currentScenario.description}
+                        </Text>
                         
-                        {/* Swipe up hint */}
-                        <Animated.View style={[styles.swipeUpHint, swipeUpHintStyle]}>
-                          <ChevronUp color="#525252" size={20} strokeWidth={1.5} />
-                          <Text style={styles.swipeUpText}>Swipe up to think</Text>
-                        </Animated.View>
+                        {/* Swipe up hint - hidden during onboarding */}
+                        {!isOnboarding && (
+                          <Animated.View style={[styles.swipeUpHint, swipeUpHintStyle]}>
+                            <ChevronUp color="#525252" size={20} strokeWidth={1.5} />
+                            <Text style={styles.swipeUpText}>Swipe up to think</Text>
+                          </Animated.View>
+                        )}
                       </View>
                       
                       {/* Crisis Timer at bottom of card */}
@@ -1974,7 +2230,8 @@ export default function GameScreen() {
                   devMenuCategory === 'characters' ? 'Character Cards' :
                   devMenuCategory === 'milestones' ? 'Milestone Cards' :
                   devMenuCategory === 'crises' ? 'Crisis Cards' :
-                  'Hiring Cards'
+                  devMenuCategory === 'hiring' ? 'Hiring Cards' :
+                  'Onboarding Flow'
                 ) : 'Developer Menu'}
               </Text>
               <TouchableOpacity 
@@ -2000,6 +2257,62 @@ export default function GameScreen() {
                   {/* Game State Section */}
                   <View style={styles.devMenuStateSection}>
                     <Text style={styles.devMenuStateTitle}>📊 Current Game State</Text>
+                    
+                    {/* Industry Selection */}
+                    <View style={styles.devMenuStateGroup}>
+                      <Text style={styles.devMenuStateGroupTitle}>Industry Selection</Text>
+                      {gameState.industrySelection ? (
+                        <>
+                          <Text style={styles.devMenuStateText}>
+                            Industry: {gameState.industrySelection.industry}
+                          </Text>
+                          <Text style={styles.devMenuStateText}>
+                            Product: {gameState.industrySelection.product}
+                          </Text>
+                        </>
+                      ) : (
+                        <Text style={styles.devMenuStateText}>
+                          Currently in onboarding flow
+                        </Text>
+                      )}
+                      
+                      {/* Restart button - always visible */}
+                      <TouchableOpacity 
+                        style={[styles.devMenuCategoryButton, { marginTop: 8, backgroundColor: '#171717' }]}
+                        onPress={() => {
+                          // Clear industry selection and restart onboarding
+                          const resetState = {
+                            ...gameState,
+                            industrySelection: undefined,
+                            hidden: {
+                              ...gameState.hidden,
+                              commitments: new Set(
+                                Array.from(gameState.hidden.commitments).filter(c => !c.startsWith('onboarding_'))
+                              ),
+                            },
+                          };
+                          setGameState(resetState);
+                          
+                          // Load first onboarding scenario
+                          const firstOnboarding = onboardingScenarios[0];
+                          setCurrentScenario(firstOnboarding);
+                          setCompetitorCountdown(firstOnboarding.urgency);
+                          setShowResult(false);
+                          setResultText('');
+                          
+                          // Save state
+                          saveGameState(resetState);
+                          
+                          // Close dev menu
+                          setShowDevMenu(false);
+                          setDevMenuCategory(null);
+                        }}
+                      >
+                        <Text style={[styles.devMenuCategoryTitle, { fontSize: 14 }]}>
+                          🔄 {gameState.industrySelection ? 'Restart' : 'Start'} Industry Selection
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
                     
                     {/* Pillars */}
                     <View style={styles.devMenuStateGroup}>

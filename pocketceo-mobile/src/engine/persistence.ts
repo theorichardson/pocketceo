@@ -8,7 +8,7 @@ import type { GameState, Milestone } from './types';
 import { initializeCharacters } from './characters';
 
 const GAME_STATE_KEY = '@pocketceo_game_state';
-const SAVE_VERSION = 2; // Increment when save format changes (v2: added narrativeContext)
+const SAVE_VERSION = 3; // Increment when save format changes (v3: added industrySelection)
 
 /**
  * Serializable version of GameState for storage
@@ -97,6 +97,12 @@ function deserializeGameState(serialized: SerializedGameState): GameState {
   // Ensure pendingEventCards array exists (for backwards compatibility)
   if (!baseState.pendingEventCards || !Array.isArray(baseState.pendingEventCards)) {
     baseState.pendingEventCards = [];
+  }
+  
+  // Ensure industrySelection exists (for backwards compatibility with v2 saves)
+  // If missing, leave as undefined to trigger onboarding on next game
+  if (baseState.industrySelection === undefined) {
+    baseState.industrySelection = undefined;
   }
   
   return baseState;

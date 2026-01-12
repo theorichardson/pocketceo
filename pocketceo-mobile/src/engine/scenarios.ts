@@ -1,6 +1,7 @@
 import type { Scenario } from './types';
 import { characterScenarios } from './characterScenarios';
 import { allEventCards } from './eventCards';
+import { onboardingScenarios } from './onboardingScenarios';
 
 /**
  * Curated scenario library with consequence chains
@@ -19,6 +20,7 @@ export const scenarioLibrary: Scenario[] = [
     title: "First Major Customer Win",
     description: "You just closed your first significant customer! Team is celebrating. Now you need to decide how to leverage this momentum.",
     urgency: 4,
+    industryTags: ['tech_startup', 'ecommerce', 'media_company'],
     triggers: {
       minTurn: 0,
       probability: 1.5
@@ -45,6 +47,7 @@ export const scenarioLibrary: Scenario[] = [
     title: "First Key Hire Decision",
     description: "You have budget for one critical hire. Sales leader wants a closer, CTO wants a senior engineer, you need both.",
     urgency: 3,
+    industryTags: ['tech_startup', 'ecommerce', 'media_company'],
     triggers: {
       minTurn: 0,
       probability: 1.5
@@ -71,6 +74,7 @@ export const scenarioLibrary: Scenario[] = [
     title: "Strategic Focus Decision",
     description: "Advisors pushing you to pick a lane: product excellence, market dominance, or technical innovation. Can't do all three.",
     urgency: 3,
+    industryTags: ['tech_startup', 'ecommerce', 'media_company'],
     triggers: {
       minTurn: 1,
       probability: 1.3
@@ -1040,10 +1044,10 @@ export const scenarioLibrary: Scenario[] = [
   {
     id: "vp_engineering_hire",
     title: "VP Engineering Search",
-    description: "Your 25-person engineering team needs leadership. Two finalists: Dr. Michelle Park (ex-Google, PhD in CS, builds robust systems with process) vs Jake Morrison (CTO at failed startup, shipped 3 pivots in 2 years, moves fast).",
+    description: "Your 25-person engineering team needs leadership.\n\nDr. Michelle Park is a PhD in CS who builds robust systems with process.\n\nJake Morrison is a CTO who shipped 3 pivots in 2 years and moves fast.",
     urgency: 3,
     details: {
-      background: "After months of searching, these two candidates represent fundamentally different engineering philosophies. Michelle brings Google-level process and quality. Jake brings startup speed and scrappiness.",
+      background: "After months of searching, these two candidates represent fundamentally different engineering philosophies. Michelle brings process and quality. Jake brings startup speed and scrappiness.",
       considerations: "• Michelle brings process and quality but may slow velocity\n• Jake brings speed and scrappiness but risks technical debt\n• This person will shape engineering culture for years",
       tradeoff: "Process expertise vs. startup velocity."
     },
@@ -1071,10 +1075,10 @@ export const scenarioLibrary: Scenario[] = [
   {
     id: "cfo_hire",
     title: "CFO Search",
-    description: "Board demands a CFO before next funding round. Two finalists: Robert Chen (ex-Deloitte, built financial controls at 3 IPOs, conservative) vs Priya Sharma (CFO at hypergrowth startup, doubled revenue in 18 months, aggressive).",
+    description: "Board demands a CFO before next funding round.\n\nRobert Chen is a conservative financial leader who built financial controls at 3 IPOs.\n\nPriya Sharma is an aggressive CFO who doubled revenue in 18 months at a hypergrowth startup.",
     urgency: 3,
     details: {
-      background: "Your board insists on financial leadership. Robert represents Big 4 discipline and risk management. Priya represents startup ambition and growth-at-all-costs mentality.",
+      background: "Your board insists on financial leadership. Robert represents discipline and risk management. Priya represents startup ambition and growth-at-all-costs mentality.",
       considerations: "• Conservative CFO protects downside but may constrain growth\n• Growth-focused CFO enables scale but increases burn risk\n• Your CFO becomes your financial conscience for years",
       tradeoff: "Financial safety vs. growth velocity."
     },
@@ -1102,7 +1106,7 @@ export const scenarioLibrary: Scenario[] = [
   {
     id: "vp_sales_hire",
     title: "VP Sales Search",
-    description: "Revenue leadership needed. Two finalists: David Kumar (ex-Salesforce, closed $50M+ deals at Oracle, enterprise hunter) vs Lisa Rodriguez (built SMB machine at Atlassian, 1000+ customers, volume player).",
+    description: "Revenue leadership needed.\n\nDavid Kumar is an enterprise hunter who closed $50M+ deals.\n\nLisa Rodriguez is a volume player who built an SMB machine with 1000+ customers.",
     urgency: 3,
     details: {
       background: "Your sales motion needs executive leadership. David hunts whales with long sales cycles. Lisa builds self-serve engines with fast velocity.",
@@ -1133,7 +1137,7 @@ export const scenarioLibrary: Scenario[] = [
   {
     id: "vp_marketing_hire",
     title: "VP Marketing Search",
-    description: "Growth leadership needed. Two finalists: Jordan Taylor (performance marketing expert, scaled 5 startups with paid acquisition, data-obsessed) vs Natasha Williams (built brand at Nike and Airbnb, long-term positioning focus).",
+    description: "Growth leadership needed.\n\nJordan Taylor is a performance marketing expert who scaled 5 startups with paid acquisition and is data-obsessed.\n\nNatasha Williams is a brand builder with long-term positioning focus.",
     urgency: 3,
     details: {
       background: "Marketing needs strategic direction. Jordan drives immediate leads through paid channels. Natasha builds lasting brand equity over years.",
@@ -1164,7 +1168,7 @@ export const scenarioLibrary: Scenario[] = [
   {
     id: "head_of_hr_hire",
     title: "Head of HR Search",
-    description: "With 50+ employees, you need HR leadership. Two finalists: Samuel Okonkwo (built culture at Patagonia and Zappos, deeply people-first) vs Angela Zhao (scaled Netflix and Amazon teams to 500+, performance-driven and metrics-focused).",
+    description: "With 50+ employees, you need HR leadership.\n\nSamuel Okonkwo is a deeply people-first leader who built culture.\n\nAngela Zhao is a performance-driven and metrics-focused leader who scaled teams to 500+.",
     urgency: 3,
     details: {
       background: "People operations needs executive leadership. Samuel prioritizes employee wellbeing and empathy. Angela prioritizes performance systems and accountability.",
@@ -3131,6 +3135,6 @@ export const scenarioLibrary: Scenario[] = [
   }
 ];
 
-// Combine base scenarios with character scenarios and event cards
-export const allScenarios: Scenario[] = [...scenarioLibrary, ...characterScenarios, ...allEventCards];
+// Combine base scenarios with character scenarios, event cards, and onboarding scenarios
+export const allScenarios: Scenario[] = [...onboardingScenarios, ...scenarioLibrary, ...characterScenarios, ...allEventCards];
 

@@ -4,6 +4,19 @@ import type { Character, CharacterRole, CharacterEmotion, CharacterReaction, Gam
  * Core character roster
  */
 export const CHARACTER_DEFINITIONS: Omit<Character, 'relationship' | 'emotion' | 'isActive' | 'lastInteractionTurn' | 'interactionCount' | 'decisionsImpactingThem'>[] = [
+  // Onboarding assistant (special character for industry selection)
+  {
+    id: 'assistant_onboarding',
+    name: 'Alex',
+    role: 'assistant',
+    traits: {
+      loyalty: 100,
+      ambition: 50,
+      ethics: 100,
+      risk_tolerance: 50,
+    },
+    turnHired: -999, // Never hired in regular game
+  },
   {
     id: 'alex_cofounder',
     name: 'Alex Rivera',

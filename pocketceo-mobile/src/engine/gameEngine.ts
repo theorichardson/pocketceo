@@ -28,6 +28,29 @@ export function canTrigger(scenario: Scenario, gameState: GameState): boolean {
   const t = scenario.triggers;
   const nc = gameState.hidden.narrativeContext;
   
+  // ========== ONBOARDING & INDUSTRY CHECKS (priority) ==========
+  
+  // During onboarding: only show onboarding scenarios
+  if (!gameState.industrySelection) {
+    return scenario.isOnboardingScenario === true;
+  }
+  
+  // After onboarding: never show onboarding scenarios
+  if (scenario.isOnboardingScenario) {
+    return false;
+  }
+  
+  // Industry compatibility check
+  // If scenario has industryTags, check if player's industry is in the list
+  // If no industryTags, scenario is universal (compatible with all industries)
+  if (scenario.industryTags && scenario.industryTags.length > 0) {
+    if (!scenario.industryTags.includes(gameState.industrySelection.industry)) {
+      return false;
+    }
+  }
+  
+  // ========== STANDARD TRIGGER CHECKS ==========
+  
   // Turn range check
   if (t.minTurn !== undefined && gameState.turn < t.minTurn) return false;
   if (t.maxTurn !== undefined && gameState.turn > t.maxTurn) return false;
@@ -398,6 +421,83 @@ export function processDecision(
   // 3. Add commitment if decision creates one
   if (option.createsCommitment) {
     newState.hidden.commitments.add(option.createsCommitment);
+    
+    // ========== ONBOARDING: Set Industry Selection ==========
+    // Check if onboarding is complete
+    if (option.createsCommitment === 'onboarding_complete') {
+      // Determine industry and product from commitments
+      let industry: 'tech_startup' | 'ecommerce' | 'media_company' | 'manufacturing' | undefined;
+      let productId: string | undefined;
+      let productName: string | undefined;
+      
+      // Determine industry
+      if (newState.hidden.commitments.has('onboarding_industry_tech_startup')) {
+        industry = 'tech_startup';
+      } else if (newState.hidden.commitments.has('onboarding_industry_ecommerce')) {
+        industry = 'ecommerce';
+      } else if (newState.hidden.commitments.has('onboarding_industry_media_company')) {
+        industry = 'media_company';
+      } else if (newState.hidden.commitments.has('onboarding_industry_manufacturing')) {
+        industry = 'manufacturing';
+      }
+      
+      // Determine product
+      if (newState.hidden.commitments.has('onboarding_product_dating_app_elderly')) {
+        productId = 'dating_app_elderly';
+        productName = 'a dating app for the elderly';
+      } else if (newState.hidden.commitments.has('onboarding_product_instagram_pets')) {
+        productId = 'instagram_pets';
+        productName = 'Instagram for pet photos only';
+      } else if (newState.hidden.commitments.has('onboarding_product_mushroom_drinks')) {
+        productId = 'mushroom_drinks';
+        productName = 'mushroom-based energy drinks';
+      } else if (newState.hidden.commitments.has('onboarding_product_bee_venom_cream')) {
+        productId = 'bee_venom_cream';
+        productName = 'bee venom foot cream';
+      } else if (newState.hidden.commitments.has('onboarding_product_fish_documentaries')) {
+        productId = 'fish_documentaries';
+        productName = 'documentaries about fish';
+      } else if (newState.hidden.commitments.has('onboarding_product_pet_streaming')) {
+        productId = 'pet_streaming';
+        productName = 'a streaming service for pets';
+      } else if (newState.hidden.commitments.has('onboarding_product_smart_toilet_seats')) {
+        productId = 'smart_toilet_seats';
+        productName = 'smart toilet seats';
+      } else if (newState.hidden.commitments.has('onboarding_product_sustainable_rubber_gloves')) {
+        productId = 'sustainable_rubber_gloves';
+        productName = 'sustainable rubber gloves';
+      }
+      
+      // Set industry selection in game state
+      if (industry && productId && productName) {
+        newState.industrySelection = {
+          industry,
+          product: productName,
+        };
+        
+        console.log(`[Onboarding] Industry selection complete: ${industry} - ${productName}`);
+        
+        // Clean up onboarding commitments (keep only the complete flag)
+        const onboardingCommitments = Array.from(newState.hidden.commitments)
+          .filter(c => c.startsWith('onboarding_'));
+        onboardingCommitments.forEach(c => {
+          if (c !== 'onboarding_complete') {
+            newState.hidden.commitments.delete(c);
+          }
+        });
+      }
+    }
+    
+    // ========== ONBOARDING: Handle Restart ==========
+    // If player chose to restart onboarding, clear all onboarding-related commitments
+    if (option.createsCommitment === 'onboarding_restart') {
+      const onboardingCommitments = Array.from(newState.hidden.commitments)
+        .filter(c => c.startsWith('onboarding_'));
+      onboardingCommitments.forEach(c => newState.hidden.commitments.delete(c));
+      
+      // Re-add the restart flag
+      newState.hidden.commitments.add('onboarding_restart');
+    }
   }
   
   // 3a. Handle hiring decisions - add character to active roster
@@ -698,6 +798,9 @@ export function createInitialGameState(): GameState {
     
     // Event card system
     pendingEventCards: [],
+    
+    // Industry selection (set during onboarding)
+    industrySelection: undefined,
   };
 }
 

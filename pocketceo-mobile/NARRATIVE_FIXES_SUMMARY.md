@@ -267,3 +267,4 @@ if (scenario.id.includes('exec_success_scenario')) {
 
 The game now **remembers your choices** and **respects your strategic direction**.
 
+
